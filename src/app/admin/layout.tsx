@@ -4,6 +4,8 @@ import { signOut } from "@/app/login/actions";
 const NAV = [
   { href: "/admin", label: "Today" },
   { href: "/admin/payments", label: "Payments" },
+  { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/customers", label: "Customers" },
   { href: "/admin/menu", label: "Menu" },
   { href: "/admin/inventory", label: "Inventory" },
   { href: "/admin/recipes", label: "Recipes" },
