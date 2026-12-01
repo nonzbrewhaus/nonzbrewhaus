@@ -1,12 +1,12 @@
 "use client";
 
-import { MAX_LINE_QTY, MAX_NOTE, cartTotals, unitPrice } from "@/lib/booking";
+import { DEFAULT_SWEETNESS, MAX_LINE_QTY, MAX_NOTE, cartTotals, unitPrice } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 
 /**
  * Edit the basket: − / + per drink, remove, and a note per drink.
  * Used in the "Your basket" sheet and on the details page.
- * Note: drinks only stay as separate lines if they differ in add-ons; a note applies to the whole line.
+ * Note: drinks only stay as separate lines if they differ in add-ons or sweetness; a note applies to the whole line.
  */
 export function BasketEditor({ compact = false }: { compact?: boolean }) {
   const { lines } = useCart();
@@ -24,6 +24,7 @@ export function BasketEditor({ compact = false }: { compact?: boolean }) {
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{l.name}</p>
+                  {l.sweetness && l.sweetness !== DEFAULT_SWEETNESS && <p className="text-[13px] font-semibold">{l.sweetness}</p>}
                   {l.addons.map((a) => (
                     <p key={a.id} className="text-[13px]">+ {a.name} ({a.price})</p>
                   ))}
@@ -64,7 +65,7 @@ export function BasketEditor({ compact = false }: { compact?: boolean }) {
                   value={l.note ?? ""}
                   onChange={(e) => cart.setNote(l.key, e.target.value)}
                   maxLength={MAX_NOTE}
-                  placeholder="Less ice, extra sweet…"
+                  placeholder="Less ice, light foam…"
                   className="field mt-1 !min-h-10 !py-1 text-base"
                 />
               </label>

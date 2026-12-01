@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLine, cartTotals, dayLabel, formatSlotTime, lineKey, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
+import { MAX_NOTE, addLine, cartTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
 
 const latte = { itemId: "latte", name: "Iced Latte", category: "coffee" as const, price: 125 };
 const oat = { id: "oat", name: "Oat Milk", price: 40 };
@@ -36,7 +36,7 @@ test("setQty clamps to 0–10 and removes at 0; removeLine; setNote keeps the li
   lines = setQty(lines, key, 25);
   assert.equal(lines[0].qty, 10);
   lines = setNote(lines, key, "less ice " + "x".repeat(200));
-  assert.equal(lines[0].note?.length, 120);
+  assert.equal(lines[0].note?.length, MAX_NOTE);
   assert.ok(lines[0].note?.startsWith("less ice"));
   lines = addLine(lines, { ...latte, addons: [] }); // stays at max, note kept
   assert.equal(lines[0].qty, 10);
@@ -64,4 +64,21 @@ test("dayLabel", () => {
   assert.equal(dayLabel("2026-11-25", "2026-11-25").label, "Today");
   assert.equal(dayLabel("2026-11-26", "2026-11-25").label, "Tomorrow");
   assert.deepEqual(dayLabel("2026-11-27", "2026-11-25"), { label: "Fri", sub: "27 Nov" });
+});
+
+test("sweetness: separate lines per level; Balanced keeps the old key; note prefix", () => {
+  let lines = addLine([], { ...latte, addons: [] });
+  assert.equal(lines[0].key, lineKey("latte", [])); // old saved baskets still stack
+  lines = addLine(lines, { ...latte, addons: [], sweetness: "Balanced" });
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].qty, 2);
+  lines = addLine(lines, { ...latte, addons: [], sweetness: "Not sweet" });
+  assert.equal(lines.length, 2);
+
+  assert.equal(lineNote({ sweetness: "Not sweet", note: " less ice " }), "Not sweet · less ice");
+  assert.equal(lineNote({ sweetness: "Give me sugar" }), "Give me sugar");
+  assert.equal(lineNote({ sweetness: "Balanced", note: "less ice" }), "less ice");
+  assert.equal(lineNote({ note: "" }), "");
+  // Longest prefix + longest note still fits the database's 120 per drink.
+  assert.ok(lineNote({ sweetness: "Give me sugar", note: "x".repeat(MAX_NOTE) }).length <= 120);
 });

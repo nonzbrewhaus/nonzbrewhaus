@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
 import { BasketEditor } from "@/components/basket-editor";
-import { cartTotals, normalizeEgPhone } from "@/lib/booking";
+import { cartTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { rememberOrder } from "@/lib/recent-orders";
 import { placeOrder } from "./actions";
@@ -50,7 +50,7 @@ export function DetailsClient() {
         phone,
         notes: notes.trim(),
         pickupAt: slot.pickupAt,
-        items: lines.map((l) => ({ itemId: l.itemId, qty: l.qty, addonIds: l.addons.map((a) => a.id), note: (l.note ?? "").trim() })),
+        items: lines.map((l) => ({ itemId: l.itemId, qty: l.qty, addonIds: l.addons.map((a) => a.id), note: lineNote(l) })),
       });
       if (res.ok) {
         try {

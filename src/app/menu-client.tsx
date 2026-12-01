@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
-import { cartTotals, type Addon, type Category } from "@/lib/booking";
+import { DEFAULT_SWEETNESS, SWEETNESS, cartTotals, type Addon, type Category, type Sweetness } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { flyToBasket } from "@/lib/fly-to-basket";
 
@@ -30,6 +30,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
   const fromRect = useRef<DOMRect | null>(null);
   const [open, setOpen] = useState<MenuItem | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [sweetness, setSweetness] = useState<Sweetness>(DEFAULT_SWEETNESS);
   const [announce, setAnnounce] = useState("");
 
   // Keep the saved basket in step with the live menu: fresh prices, drop anything no longer sold.
@@ -50,13 +51,14 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
     fromRect.current = button.getBoundingClientRect();
     setOpen(item);
     setPicked(new Set());
+    setSweetness(DEFAULT_SWEETNESS);
     dialogRef.current?.showModal();
   }
 
   function dropInBasket() {
     if (!open) return;
     const chosen = addons.filter((a) => picked.has(a.id));
-    cart.add({ itemId: open.id, name: open.name, category: open.category, price: open.price, addons: chosen });
+    cart.add({ itemId: open.id, name: open.name, category: open.category, price: open.price, addons: chosen, sweetness });
     dialogRef.current?.close();
     flyToBasket(fromRect.current, { matcha: open.category === "matcha", foam: chosen.length > 0 });
     setAnnounce(`${open.name} added to your basket.`);
@@ -128,6 +130,20 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
               <h2 className="font-serif text-[26px] font-bold italic">{open.name}</h2>
               <span className="font-bold">{Number(open.price)} EGP</span>
             </div>
+            <fieldset className="mt-3.5">
+              <legend className="mb-1.5 text-[13px] font-bold tracking-wider">SWEETNESS</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {SWEETNESS.map((s) => (
+                  <label
+                    key={s}
+                    className={`flex min-h-[50px] cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] border-brown px-2 text-center text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${sweetness === s ? "bg-brown text-cream" : "bg-[#FFF8F4]"}`}
+                  >
+                    <input type="radio" name="sweetness" value={s} checked={sweetness === s} onChange={() => setSweetness(s)} className="sr-only" />
+                    {s}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             {addons.length > 0 && (
               <fieldset className="mt-3.5">
                 <legend className="mb-1.5 text-[13px] font-bold tracking-wider">ADD-ONS (OPTIONAL)</legend>

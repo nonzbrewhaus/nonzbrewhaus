@@ -2,6 +2,9 @@
 
 export type Addon = { id: string; name: string; price: number };
 export type Category = "coffee" | "matcha";
+export const SWEETNESS = ["Not sweet", "Balanced", "Give me sugar"] as const;
+export type Sweetness = (typeof SWEETNESS)[number];
+export const DEFAULT_SWEETNESS: Sweetness = "Balanced";
 export type CartLine = {
   key: string;
   itemId: string;
@@ -10,15 +13,29 @@ export type CartLine = {
   price: number;
   addons: Addon[];
   qty: number;
+  /** Missing on baskets saved before sweetness existed: means Balanced. */
+  sweetness?: Sweetness;
   /** Per-drink note ("less ice"); applies to every drink on this line. */
   note?: string;
 };
 
 export const MAX_LINE_QTY = 10;
-export const MAX_NOTE = 120;
+// The database allows 120 per drink; the rest is room for the sweetness prefix (see lineNote).
+export const MAX_NOTE = 100;
 
-export function lineKey(itemId: string, addonIds: string[]): string {
-  return `${itemId}|${[...addonIds].sort().join(",")}`;
+/** Balanced keeps the old key shape, so baskets saved before sweetness existed still stack. */
+export function lineKey(itemId: string, addonIds: string[], sweetness: Sweetness = DEFAULT_SWEETNESS): string {
+  const base = `${itemId}|${[...addonIds].sort().join(",")}`;
+  return sweetness === DEFAULT_SWEETNESS ? base : `${base}|${sweetness}`;
+}
+
+/**
+ * The per-drink note sent with the order: "Not sweet · less ice". Balanced is the standard recipe, so it's left out.
+ * shortcut: sweetness travels inside the note text (no DB column), add an order_items.sweetness column if you want sweetness stats.
+ */
+export function lineNote(line: Pick<CartLine, "sweetness" | "note">): string {
+  const s = line.sweetness && line.sweetness !== DEFAULT_SWEETNESS ? line.sweetness : "";
+  return [s, (line.note ?? "").trim()].filter(Boolean).join(" · ");
 }
 
 export function unitPrice(line: Pick<CartLine, "price" | "addons">): number {
@@ -32,9 +49,9 @@ export function cartTotals(lines: CartLine[]) {
   );
 }
 
-/** Same drink with the same add-ons stacks into one line. */
+/** Same drink with the same add-ons and sweetness stacks into one line. */
 export function addLine(lines: CartLine[], line: Omit<CartLine, "key" | "qty">): CartLine[] {
-  const key = lineKey(line.itemId, line.addons.map((a) => a.id));
+  const key = lineKey(line.itemId, line.addons.map((a) => a.id), line.sweetness);
   const existing = lines.find((l) => l.key === key);
   if (existing) return lines.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + 1, MAX_LINE_QTY) } : l));
   return [...lines, { ...line, key, qty: 1 }];
