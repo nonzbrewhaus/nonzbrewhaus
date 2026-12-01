@@ -56,6 +56,12 @@ async function Settings() {
           <legend className="font-serif text-xl font-bold italic">Orders</legend>
           <Field label="Hold unpaid orders for (minutes)" name="hold_minutes" type="number" min={5} max={240} defaultValue={s.hold_minutes} />
           <Field label="Book how many days ahead (0 = today only)" name="booking_days_ahead" type="number" min={0} max={14} defaultValue={s.booking_days_ahead} />
+          <Field label="Night cut-off (stop early-morning orders from)" name="night_cutoff_at" type="time" min="12:00" defaultValue={String(s.night_cutoff_at).slice(0, 5)} />
+          <Field label="Earliest pickup after the cut-off" name="early_pickups_from" type="time" max="12:00" defaultValue={String(s.early_pickups_from).slice(0, 5)} />
+          <p className="text-sm sm:col-span-2">
+            From the night cut-off, customers can&apos;t book pickups before the earliest-pickup time the next morning. If you&apos;re up
+            early, tap <strong>Open early pickups</strong> on the Today board.
+          </p>
         </fieldset>
 
         <fieldset className="grid gap-3 sm:grid-cols-2">

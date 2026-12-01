@@ -13,16 +13,25 @@ export function addDays(day: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The owner's night cut-off settings, as "HH:MM" or "HH:MM:SS" from the database. */
+export type Cutoff = { night_cutoff_at: string; early_pickups_from: string };
+
 /**
- * The morning ("YYYY-MM-DD") whose pickups before 10:30 are closed by the night cut-off right now,
- * or null outside 23:00–10:30 Cairo. Mirrors the filter in slot_availability().
+ * The morning ("YYYY-MM-DD") whose early pickups the night cut-off closes right now, or null outside
+ * cut-off hours (e.g. 23:00–10:30 Cairo). Mirrors the filter in slot_availability().
  */
-export function cutoffMorning(now = new Date()): string | null {
+export function cutoffMorning(c: Cutoff, now = new Date()): string | null {
   const day = now.toLocaleDateString("en-CA", { timeZone: TZ });
   const hm = now.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  if (hm >= "23:00") return addDays(day, 1);
-  if (hm < "10:30") return day;
+  if (hm >= c.night_cutoff_at.slice(0, 5)) return addDays(day, 1);
+  if (hm < c.early_pickups_from.slice(0, 5)) return day;
   return null;
+}
+
+/** "10:30:00" → "10:30 AM", "23:00" → "11 PM". */
+export function clock12(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
 export function cairoTime(iso: string): string {

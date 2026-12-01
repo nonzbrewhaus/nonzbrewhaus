@@ -55,9 +55,17 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
     const instagram = text(fd, "instagram_username", { max: 31 }).replace(/^@/, "");
     if (!/^[A-Za-z0-9._]{0,30}$/.test(instagram)) throw new InputError("Instagram username can only have letters, numbers, dots and underscores.");
 
+    // Matches the DB checks: the cut-off is the evening before, early pickups end by noon.
+    const nightCutoff = time(fd, "night_cutoff_at");
+    if (nightCutoff < "12:00") throw new InputError("Night cut-off must be in the afternoon or evening (12:00 or later).");
+    const earlyFrom = time(fd, "early_pickups_from");
+    if (earlyFrom > "12:00") throw new InputError("Earliest pickup after the cut-off must be in the morning (12:00 or earlier).");
+
     const { error } = await supabase
       .from("settings")
       .update({
+        night_cutoff_at: nightCutoff,
+        early_pickups_from: earlyFrom,
         instagram_username: instagram,
         instapay_handle: text(fd, "instapay_handle", { max: 80 }),
         instapay_link: instapayLink,

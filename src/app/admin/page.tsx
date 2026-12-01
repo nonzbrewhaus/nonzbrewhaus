@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
-import { addDays, cairoDateLabel, cairoDay, cairoTime, cutoffMorning } from "@/lib/cairo";
+import { addDays, cairoDateLabel, cairoDay, cairoTime, clock12, cutoffMorning } from "@/lib/cairo";
 import { AdminLive } from "./admin-live";
 import { OrderCard, holdsSlot, type AdminOrder } from "./order-card";
 import { setEarlyOpen } from "./orders-actions";
@@ -26,9 +26,11 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin">["sear
     supabase.rpc("admin_orders_for_day", { p_day: day }),
     supabase.rpc("admin_pending_payments"),
     supabase.from("inventory_status").select("name, stock_status").eq("is_active", true).in("stock_status", ["out", "low"]),
-    supabase.from("settings").select("early_open_on").eq("id", 1).single(),
+    supabase.from("settings").select("early_open_on, night_cutoff_at, early_pickups_from").eq("id", 1).single(),
   ]);
-  const cutoffDay = cutoffMorning();
+  const cutoff = settingsRes.data;
+  const cutoffDay = cutoff ? cutoffMorning(cutoff) : null;
+  const earlyFrom = cutoff ? clock12(cutoff.early_pickups_from) : "";
   const earlyOpen = cutoffDay !== null && settingsRes.data?.early_open_on === cutoffDay;
   const morning = cutoffDay === today ? "this morning" : "tomorrow morning";
   const lowStock = (stockRes.data ?? []) as { name: string; stock_status: "out" | "low" }[];
@@ -75,8 +77,8 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin">["sear
         <section className="card flex flex-wrap items-center justify-between gap-3 p-4" aria-label="Night cut-off">
           <p className="font-semibold">
             {earlyOpen
-              ? `Early pickups (before 10:30) are open ${morning}.`
-              : `Night cut-off: pickups before 10:30 ${morning} are closed.`}
+              ? `Early pickups (before ${earlyFrom}) are open ${morning}.`
+              : `Night cut-off: pickups before ${earlyFrom} ${morning} are closed.`}
           </p>
           <ActionForm
             action={setEarlyOpen.bind(null, !earlyOpen)}
