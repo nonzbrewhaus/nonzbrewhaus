@@ -19,6 +19,7 @@ type Product = {
   category?: Category;
   description?: string;
   is_signature?: boolean;
+  is_new?: boolean;
 };
 
 export default function MenuAdminPage({ searchParams }: PageProps<"/admin/menu">) {
@@ -103,6 +104,7 @@ function ProductList({ title, kind, products }: { title: string; kind: Kind; pro
                 <span className="font-semibold">
                   {p.is_signature && <span className="text-gold" aria-hidden>✦ </span>}
                   {p.name}
+                  {p.is_new && <span className="text-gold"> ✦ <span className="text-xs">NEW</span></span>}
                 </span>
                 {p.category && <span className="text-xs uppercase tracking-widest">{p.category}</span>}
                 <span className="flex-1 border-b border-dotted border-brown/40" aria-hidden />
@@ -191,6 +193,12 @@ function ProductFields({ kind, p }: { kind: Kind; p?: Product }) {
         <label className="flex min-h-11 items-center gap-2">
           <input name="is_signature" type="checkbox" defaultChecked={p?.is_signature} className="size-5 accent-[var(--brown)]" />
           <span className="text-sm font-semibold">Signature drink ✦</span>
+        </label>
+      )}
+      {kind === "item" && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input name="is_new" type="checkbox" defaultChecked={p?.is_new} className="size-5 accent-[var(--brown)]" />
+          <span className="text-sm font-semibold">New ✦ (gold star after the name)</span>
         </label>
       )}
     </>

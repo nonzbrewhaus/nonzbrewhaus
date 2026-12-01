@@ -33,7 +33,7 @@ async function Menu() {
   const [itemsRes, addonsRes, soldOutRes] = await Promise.all([
     supabase
       .from("menu_items")
-      .select("id, category, name, description, price, is_signature, status, paused_display")
+      .select("id, category, name, description, price, is_signature, is_new, status, paused_display")
       .in("status", ["active", "paused"])
       .order("sort_order"),
     supabase.from("addons").select("id, name, price, is_milk").eq("status", "active").order("sort_order"),
@@ -55,6 +55,7 @@ async function Menu() {
       description: i.description,
       price: Number(i.price),
       is_signature: i.is_signature,
+      is_new: i.is_new,
       available: i.status === "active" && !soldOut.has(i.id),
       soldOut: i.status === "active" && soldOut.has(i.id),
     }));

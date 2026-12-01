@@ -44,6 +44,7 @@ export async function saveProduct(kind: Kind, id: string | null, _prev: ActionRe
       row.category = oneOf(fd, "category", CATEGORIES.map((c) => c.key));
       row.description = text(fd, "description", { max: 200 });
       row.is_signature = bool(fd, "is_signature");
+      row.is_new = bool(fd, "is_new");
     }
 
     if (id) {

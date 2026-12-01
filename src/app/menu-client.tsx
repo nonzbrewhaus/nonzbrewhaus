@@ -14,6 +14,7 @@ export type MenuItem = {
   description: string;
   price: number;
   is_signature: boolean;
+  is_new: boolean;
   available: boolean;
   soldOut: boolean;
 };
@@ -89,9 +90,15 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
                   <li key={item.id} className={`flex items-center gap-2 py-2 ${item.available ? "" : "opacity-60"}`}>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className={`truncate text-[15px] ${item.is_signature ? "font-bold" : "font-medium"}`}>
+                        <span className={`min-w-0 text-[15px] ${item.is_signature ? "font-bold" : "font-medium"}`}>
                           {item.is_signature && <span className="text-[#B07D1E]" aria-hidden>✦ </span>}
                           {item.name}
+                          {item.is_new && (
+                            <>
+                              <span className="whitespace-nowrap text-[#B07D1E]" aria-hidden> ✦</span>
+                              <span className="sr-only"> (new)</span>
+                            </>
+                          )}
                         </span>
                         <span className="min-w-2.5 flex-1 border-b-[1.5px] border-dotted border-brown/45" aria-hidden />
                         <span className="font-bold">{Number(item.price)}</span>
@@ -116,6 +123,12 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
           </section>
         );
       })}
+
+      {items.some((i) => i.is_new && i.available) && (
+        <p className="mt-4 text-right text-[11px] font-semibold tracking-widest" aria-hidden>
+          <span className="text-[#B07D1E]">✦</span> NEW
+        </p>
+      )}
 
       <p aria-live="polite" className="sr-only">{announce}</p>
 
