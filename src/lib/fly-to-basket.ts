@@ -13,7 +13,7 @@ const CUP = (fill: string, foam: boolean) => `
 
 export const BUMP_EVENT = "nz:basket-bump";
 
-export function flyToBasket(from: DOMRect | null, opts: { matcha: boolean; foam: boolean }) {
+export function flyToBasket(from: DOMRect | null, opts: { color: string; foam: boolean }) {
   const basket = document.getElementById("basket");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!from || !basket || reduce) {
@@ -22,7 +22,7 @@ export function flyToBasket(from: DOMRect | null, opts: { matcha: boolean; foam:
   }
   const to = basket.getBoundingClientRect();
   const cup = document.createElement("div");
-  cup.innerHTML = CUP(opts.matcha ? "#9CC08A" : "#8A5A3B", opts.foam);
+  cup.innerHTML = CUP(opts.color, opts.foam);
   Object.assign(cup.style, {
     position: "fixed",
     left: `${from.left + from.width / 2 - 20}px`,

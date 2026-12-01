@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { CATEGORIES } from "@/lib/booking";
 import { InputError, bool, num, oneOf, optionalDate, text, uuid, type ActionResult } from "@/lib/form";
 
 export type Kind = "item" | "addon";
@@ -40,7 +41,7 @@ export async function saveProduct(kind: Kind, id: string | null, _prev: ActionRe
       sort_order: num(fd, "sort_order", { min: 0, max: 999, int: true }),
     };
     if (kind === "item") {
-      row.category = oneOf(fd, "category", ["coffee", "matcha"] as const);
+      row.category = oneOf(fd, "category", CATEGORIES.map((c) => c.key));
       row.description = text(fd, "description", { max: 200 });
       row.is_signature = bool(fd, "is_signature");
     }

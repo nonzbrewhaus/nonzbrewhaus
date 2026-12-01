@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
-import { DEFAULT_SWEETNESS, SWEETNESS, cartTotals, type Addon, type Category, type Sweetness } from "@/lib/booking";
+import { CATEGORIES, DEFAULT_SWEETNESS, SWEETNESS, cartTotals, type Addon, type Category, type Sweetness } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { flyToBasket } from "@/lib/fly-to-basket";
 
@@ -18,10 +18,6 @@ export type MenuItem = {
   soldOut: boolean;
 };
 
-const CATEGORIES: { key: Category; title: string; cup: string }[] = [
-  { key: "coffee", title: "Coffee", cup: "#8A5A3B" },
-  { key: "matcha", title: "Matcha", cup: "#9CC08A" },
-];
 
 export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon[] }) {
   const { lines } = useCart();
@@ -64,7 +60,8 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
     const chosen = addons.filter((a) => a.id === milk || picked.has(a.id));
     cart.add({ itemId: open.id, name: open.name, category: open.category, price: open.price, addons: chosen, sweetness });
     dialogRef.current?.close();
-    flyToBasket(fromRect.current, { matcha: open.category === "matcha", foam: chosen.length > 0 });
+    const cupColor = CATEGORIES.find((c) => c.key === open.category)?.cup ?? CATEGORIES[0].cup;
+    flyToBasket(fromRect.current, { color: cupColor, foam: chosen.length > 0 });
     setAnnounce(`${open.name} added to your basket.`);
   }
 

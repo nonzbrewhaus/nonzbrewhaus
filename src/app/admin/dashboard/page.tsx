@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { cairoDay, cairoDateLabel } from "@/lib/cairo";
 import { change, daysBetween, periodRange, previousRange, type PeriodKey, type Range } from "@/lib/periods";
+import { CATEGORIES } from "@/lib/booking";
 import { fmtQty } from "@/lib/units";
 import { BarChart, HBars, KpiTile } from "./charts";
 
@@ -94,8 +95,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/das
   sold.forEach((x) => matrix[quad(x)].push(x.name));
   const zeroSales = k.products.filter((x) => Number(x.qty) === 0 && x.status === "active").map((x) => x.name);
   const byCategory = (cat: string) => k.products.filter((x) => x.category === cat).reduce((a, x) => ({ qty: a.qty + Number(x.qty), rev: a.rev + Number(x.revenue) }), { qty: 0, rev: 0 });
-  const coffee = byCategory("coffee");
-  const matcha = byCategory("matcha");
   const addonRevenue = k.addons.reduce((a, x) => a + Number(x.revenue), 0);
 
   const periodLink = (key2: string, label: string) => (
@@ -266,8 +265,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/admin/das
             <HBars
               label="Revenue by category"
               rows={[
-                { label: "Coffee", value: coffee.rev, display: egp(coffee.rev), sub: `· ${coffee.qty} drinks` },
-                { label: "Matcha", value: matcha.rev, display: egp(matcha.rev), sub: `· ${matcha.qty} drinks` },
+                ...CATEGORIES.map((c) => byCategory(c.key)).map((x, i) => ({
+                  label: CATEGORIES[i].title,
+                  value: x.rev,
+                  display: egp(x.rev),
+                  sub: `· ${x.qty} drinks`,
+                })),
                 { label: "Add-ons", value: addonRevenue, display: egp(addonRevenue) },
               ]}
             />

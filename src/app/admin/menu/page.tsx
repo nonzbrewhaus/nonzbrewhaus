@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
+import { CATEGORIES, type Category } from "@/lib/booking";
 import { deleteProduct, saveProduct, setStatus, type Kind } from "./actions";
 
 const TABS = ["active", "paused", "archived"] as const;
@@ -15,7 +16,7 @@ type Product = {
   status: Tab;
   paused_display: "greyed" | "hidden";
   resume_on: string | null;
-  category?: "coffee" | "matcha";
+  category?: Category;
   description?: string;
   is_signature?: boolean;
 };
@@ -165,8 +166,9 @@ function ProductFields({ kind, p }: { kind: Kind; p?: Product }) {
           <label className="block">
             <span className="text-sm font-semibold">Category</span>
             <select name="category" defaultValue={p?.category ?? "coffee"} className="field mt-1">
-              <option value="coffee">Coffee</option>
-              <option value="matcha">Matcha</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>{c.title}</option>
+              ))}
             </select>
           </label>
           <label className="block">

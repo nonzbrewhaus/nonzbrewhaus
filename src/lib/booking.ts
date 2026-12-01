@@ -2,7 +2,14 @@
 
 /** `milk`: one of the "Milk of choice" options (pick one) rather than a regular add-on. */
 export type Addon = { id: string; name: string; price: number; milk?: boolean };
-export type Category = "coffee" | "matcha";
+/** Menu sections in display order (DB enum menu_category); `cup` colours the menu icon and the drop-in-basket cup. */
+export const CATEGORIES = [
+  { key: "coffee", title: "Coffee", cup: "#8A5A3B" },
+  { key: "hot", title: "Hot", cup: "#8A5A3B" },
+  { key: "matcha", title: "Matcha", cup: "#9CC08A" },
+  { key: "other", title: "Sip Something Else", cup: "#E9A93A" },
+] as const;
+export type Category = (typeof CATEGORIES)[number]["key"];
 export const SWEETNESS = ["Not sweet", "Balanced", "Give me sugar"] as const;
 export type Sweetness = (typeof SWEETNESS)[number];
 export const DEFAULT_SWEETNESS: Sweetness = "Balanced";
