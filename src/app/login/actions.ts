@@ -5,6 +5,21 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/form";
 
+export async function signInWithPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  if (!email || !password || email.length > 254 || password.length > 72) return { ok: false, message: "Wrong email or password." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "Too many attempts. Please wait a few minutes and try again." };
+    // Same message for unknown email and wrong password, so the form can't probe for accounts.
+    return { ok: false, message: "Wrong email or password." };
+  }
+  redirect("/admin"); // requireAdmin there still checks the admins table.
+}
+
 export async function sendMagicLink(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {

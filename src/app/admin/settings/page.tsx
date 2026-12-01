@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
-import { saveSettings, sendTestEmail } from "./actions";
+import { saveSettings, sendTestEmail, setPassword } from "./actions";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -14,7 +14,7 @@ export default function SettingsPage() {
 }
 
 async function Settings() {
-  const { supabase } = await requireAdmin();
+  const { supabase, email } = await requireAdmin();
   const { data: s, error } = await supabase.from("settings").select("*").eq("id", 1).single();
   if (error) throw error;
 
@@ -79,6 +79,17 @@ async function Settings() {
           </label>
         </fieldset>
       </ActionForm>
+
+      <div className="mt-8 border-t-[1.5px] border-brown pt-4">
+        <h2 className="font-serif text-xl font-bold italic">Sign-in password</h2>
+        <p className="mt-1 text-sm">Set a password to sign in with your email and password instead of an email link. At least 12 characters.</p>
+        <ActionForm action={setPassword} submitLabel="Save password" variant="secondary" className="mt-3 grid gap-3 sm:grid-cols-2">
+          {/* Lets password managers save the password under the right account. */}
+          <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
+          <Field label="New password" name="password" type="password" minLength={12} maxLength={72} required autoComplete="new-password" />
+          <Field label="Type it again" name="confirm" type="password" minLength={12} maxLength={72} required autoComplete="new-password" />
+        </ActionForm>
+      </div>
 
       <div className="mt-8 border-t-[1.5px] border-brown pt-4">
         <h2 className="font-serif text-xl font-bold italic">Low-stock email</h2>

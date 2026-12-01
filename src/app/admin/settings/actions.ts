@@ -33,6 +33,25 @@ export async function sendTestEmail(_prev: ActionResult | null, _fd: FormData): 
   }
 }
 
+/** Sets the owner's password so they can sign in without an email link. */
+export async function setPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const password = String(fd.get("password") ?? "");
+  // Length is the main defence against guessing; Supabase bcrypt only uses the first 72 bytes.
+  if (password.length < 12 || password.length > 72) return { ok: false, message: "Use 12 to 72 characters." };
+  if (password !== String(fd.get("confirm") ?? "")) return { ok: false, message: "The two passwords don't match." };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "reauthentication_needed") return { ok: false, message: "For safety, sign out, sign in again with an email link, then set the password." };
+    if (error.code === "same_password") return { ok: false, message: "That's already your password." };
+    if (error.code === "weak_password") return { ok: false, message: "That password is too easy to guess. Try a longer one." };
+    console.error(error);
+    return { ok: false, message: "Couldn't save the password. Please try again." };
+  }
+  return { ok: true, message: "Password saved ✓ Next time, sign in with your email and this password." };
+}
+
 export async function saveSettings(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
     const { supabase } = await requireAdmin();

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
-import { sendMagicLink } from "./actions";
+import { sendMagicLink, signInWithPassword } from "./actions";
 
 const ERRORS: Record<string, string> = {
   not_allowed: "That account isn't allowed into the admin area.",
@@ -16,12 +16,25 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <Suspense>
           <ErrorNote searchParams={searchParams} />
         </Suspense>
-        <ActionForm action={sendMagicLink} submitLabel="Email me a sign-in link" className="mt-6 space-y-4">
+        <ActionForm action={signInWithPassword} submitLabel="Sign in" className="mt-6 space-y-4">
           <label className="block">
             <span className="text-sm font-semibold">Email</span>
-            <input name="email" type="email" required autoComplete="email" className="field mt-1" />
+            <input name="email" type="email" required autoComplete="username" className="field mt-1" />
+          </label>
+          <label className="block">
+            <span className="text-sm font-semibold">Password</span>
+            <input name="password" type="password" required autoComplete="current-password" className="field mt-1" />
           </label>
         </ActionForm>
+        <details className="mt-6 border-t-[1.5px] border-brown pt-4">
+          <summary className="cursor-pointer text-sm font-semibold">Forgot password or haven&apos;t set one? Email me a link</summary>
+          <ActionForm action={sendMagicLink} submitLabel="Email me a sign-in link" variant="secondary" className="mt-3 space-y-4">
+            <label className="block">
+              <span className="text-sm font-semibold">Email</span>
+              <input name="email" type="email" required autoComplete="email" className="field mt-1" />
+            </label>
+          </ActionForm>
+        </details>
       </div>
     </main>
   );
