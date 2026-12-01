@@ -13,6 +13,18 @@ export function addDays(day: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * The morning ("YYYY-MM-DD") whose pickups before 10:30 are closed by the night cut-off right now,
+ * or null outside 23:00–10:30 Cairo. Mirrors the filter in slot_availability().
+ */
+export function cutoffMorning(now = new Date()): string | null {
+  const day = now.toLocaleDateString("en-CA", { timeZone: TZ });
+  const hm = now.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  if (hm >= "23:00") return addDays(day, 1);
+  if (hm < "10:30") return day;
+  return null;
+}
+
 export function cairoTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 }

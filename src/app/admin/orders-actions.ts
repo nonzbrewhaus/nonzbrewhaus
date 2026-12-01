@@ -3,6 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { InputError, uuid, type ActionResult } from "@/lib/form";
+import { runAdmin } from "@/lib/admin-action";
+import { cutoffMorning } from "@/lib/cairo";
+
+/** Reopens (or closes again) the pickups before 10:30 that the night cut-off closed for this morning. */
+export async function setEarlyOpen(open: boolean, _prev: ActionResult | null, _fd: FormData): Promise<ActionResult> {
+  return runAdmin(["/admin"], async (supabase) => {
+    const day = cutoffMorning();
+    if (!day) throw new InputError("It's after 10:30, so every slot is already open.");
+    const { error } = await supabase.from("settings").update({ early_open_on: open ? day : null }).eq("id", 1);
+    if (error) throw error;
+    return open ? "Early pickups are open for orders ✓" : "Early pickups closed again.";
+  });
+}
 
 type Status = "pending_payment" | "payment_submitted" | "confirmed" | "ready" | "picked_up" | "expired" | "cancelled";
 

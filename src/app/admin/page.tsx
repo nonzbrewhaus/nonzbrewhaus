@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { addDays, cairoDateLabel, cairoDay, cairoTime } from "@/lib/cairo";
+import { ActionForm } from "@/components/action-form";
+import { addDays, cairoDateLabel, cairoDay, cairoTime, cutoffMorning } from "@/lib/cairo";
 import { AdminLive } from "./admin-live";
 import { OrderCard, holdsSlot, type AdminOrder } from "./order-card";
+import { setEarlyOpen } from "./orders-actions";
 
 export default function TodayPage({ searchParams }: PageProps<"/admin">) {
   return (
@@ -20,11 +22,15 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin">["sear
   const day = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today;
   const showAll = sp.all === "1";
 
-  const [dayRes, pendingRes, stockRes] = await Promise.all([
+  const [dayRes, pendingRes, stockRes, settingsRes] = await Promise.all([
     supabase.rpc("admin_orders_for_day", { p_day: day }),
     supabase.rpc("admin_pending_payments"),
     supabase.from("inventory_status").select("name, stock_status").eq("is_active", true).in("stock_status", ["out", "low"]),
+    supabase.from("settings").select("early_open_on").eq("id", 1).single(),
   ]);
+  const cutoffDay = cutoffMorning();
+  const earlyOpen = cutoffDay !== null && settingsRes.data?.early_open_on === cutoffDay;
+  const morning = cutoffDay === today ? "this morning" : "tomorrow morning";
   const lowStock = (stockRes.data ?? []) as { name: string; stock_status: "out" | "low" }[];
   if (dayRes.error || pendingRes.error) throw dayRes.error ?? pendingRes.error;
   const orders = dayRes.data as AdminOrder[];
@@ -63,6 +69,21 @@ async function Board({ searchParams }: { searchParams: PageProps<"/admin">["sear
           </span>
           <span className="whitespace-nowrap font-bold">Inventory →</span>
         </Link>
+      )}
+
+      {cutoffDay && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-4" aria-label="Night cut-off">
+          <p className="font-semibold">
+            {earlyOpen
+              ? `Early pickups (before 10:30) are open ${morning}.`
+              : `Night cut-off: pickups before 10:30 ${morning} are closed.`}
+          </p>
+          <ActionForm
+            action={setEarlyOpen.bind(null, !earlyOpen)}
+            submitLabel={earlyOpen ? "Close early pickups" : "Open early pickups"}
+            variant={earlyOpen ? "secondary" : "primary"}
+          />
+        </section>
       )}
 
       <section className="card p-4 sm:p-6">
