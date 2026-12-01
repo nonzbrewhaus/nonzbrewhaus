@@ -7,20 +7,10 @@ import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
 import { BasketEditor } from "@/components/basket-editor";
 import { cartTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
+import { readCustomer, saveCustomer } from "@/lib/customer";
 import { rememberOrder } from "@/lib/recent-orders";
 import { placeOrder } from "./actions";
 
-const CUSTOMER_KEY = "nz-customer-v1";
-
-function savedCustomer(): { name: string; phone: string } {
-  if (typeof window === "undefined") return { name: "", phone: "" };
-  try {
-    const s = JSON.parse(localStorage.getItem(CUSTOMER_KEY) ?? "null");
-    return { name: typeof s?.name === "string" ? s.name : "", phone: typeof s?.phone === "string" ? s.phone : "" };
-  } catch {
-    return { name: "", phone: "" };
-  }
-}
 
 export function DetailsClient() {
   const router = useRouter();
@@ -28,8 +18,8 @@ export function DetailsClient() {
   const { drinks, total } = cartTotals(lines);
   // Returning customers: name + phone remembered on this device only. (Inputs only render after
   // the cart loads on the client, so reading localStorage here can't cause a hydration mismatch.)
-  const [name, setName] = useState(() => savedCustomer().name);
-  const [phone, setPhone] = useState(() => savedCustomer().phone);
+  const [name, setName] = useState(() => readCustomer()?.name ?? "");
+  const [phone, setPhone] = useState(() => readCustomer()?.phone ?? "");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<{ text: string; slotProblem?: boolean } | null>(null);
   const [touched, setTouched] = useState(false);
@@ -53,9 +43,7 @@ export function DetailsClient() {
         items: lines.map((l) => ({ itemId: l.itemId, qty: l.qty, addonIds: l.addons.map((a) => a.id), note: lineNote(l) })),
       });
       if (res.ok) {
-        try {
-          localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ name: name.trim(), phone }));
-        } catch {}
+        saveCustomer({ name, phone });
         rememberOrder(res.code, slot.label);
         setPlaced(res.code);
         router.push(`/o/${res.code}`);

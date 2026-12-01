@@ -2,28 +2,19 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { normalizeEgPhone } from "@/lib/booking";
-import { cairoDateTime } from "@/lib/cairo";
 import { createClient } from "@/lib/supabase/server";
-import { RecentOrders } from "./recent-orders";
-
-type PhoneOrder = { code: string; pickup_at: string; status: string; drinks: number; total: number };
-
-const STATUS: Record<string, string> = {
-  pending_payment: "Waiting for payment",
-  payment_submitted: "Under review",
-  confirmed: "Confirmed",
-  ready: "Ready for pickup",
-  picked_up: "Picked up",
-  expired: "Expired",
-  cancelled: "Cancelled",
-};
+import { MyOrders } from "./my-orders";
+import { OrderList, type PhoneOrder } from "./order-list";
 
 export default function TrackPage({ searchParams }: PageProps<"/track">) {
   return (
     <main className="mx-auto w-full max-w-md px-3.5 pb-10 pt-4">
       <div className="card px-5 py-6">
         <Link href="/" className="inline-flex min-h-11 items-center text-[15px] font-bold">← Back to menu</Link>
-        <h1 className="font-serif text-[34px] font-bold italic">Track my order</h1>
+        <h1 className="font-serif text-[34px] font-bold italic">My orders</h1>
+        <MyOrders />
+
+        <h2 className="mt-6 border-t-[1.5px] border-brown pt-3 text-sm font-bold tracking-wider">TRACK ANOTHER ORDER</h2>
         <p className="mt-1 text-sm">
           Enter the mobile number you ordered with, or your order number (like <strong>K7Q2M8XP</strong>).
         </p>
@@ -48,7 +39,6 @@ export default function TrackPage({ searchParams }: PageProps<"/track">) {
           <Lookup searchParams={searchParams} />
         </Suspense>
 
-        <RecentOrders />
       </div>
     </main>
   );
@@ -74,19 +64,7 @@ async function Lookup({ searchParams }: { searchParams: PageProps<"/track">["sea
     return (
       <div className="mt-4">
         <h2 className="text-sm font-bold tracking-wider">ORDERS FOR THIS NUMBER</h2>
-        <ul className="mt-2 space-y-2">
-          {orders.map((o) => (
-            <li key={o.code}>
-              <Link href={`/o/${o.code}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl border-[1.5px] border-brown bg-[#FFF8F4] px-3.5 py-2">
-                <span>
-                  <span className="block font-bold tracking-wider">#{o.code}</span>
-                  <span className="block text-sm">{cairoDateTime(o.pickup_at)} · {o.drinks} {o.drinks === 1 ? "drink" : "drinks"}</span>
-                </span>
-                <span className="text-right text-sm font-semibold">{STATUS[o.status] ?? o.status}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <OrderList orders={orders} />
       </div>
     );
   }
