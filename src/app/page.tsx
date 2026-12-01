@@ -41,7 +41,7 @@ async function Menu() {
       .select("id, category, name, description, price, is_signature, status, paused_display")
       .in("status", ["active", "paused"])
       .order("sort_order"),
-    supabase.from("addons").select("id, name, price").eq("status", "active").order("sort_order"),
+    supabase.from("addons").select("id, name, price, is_milk").eq("status", "active").order("sort_order"),
     supabase.rpc("sold_out_products"),
   ]);
   // If the sold-out check fails, show the menu anyway: create_order re-checks before accepting an order.
@@ -65,7 +65,7 @@ async function Menu() {
     }));
   const addons = addonsRes.data
     .filter((a) => !soldOut.has(a.id))
-    .map((a) => ({ id: a.id, name: a.name, price: Number(a.price) }));
+    .map((a) => ({ id: a.id, name: a.name, price: Number(a.price), milk: a.is_milk }));
 
   return <MenuClient items={items} addons={addons} />;
 }

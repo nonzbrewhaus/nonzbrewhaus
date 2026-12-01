@@ -1,6 +1,7 @@
 // Pure booking helpers shared by the customer pages (no React, no network) so they can be unit-tested.
 
-export type Addon = { id: string; name: string; price: number };
+/** `milk`: one of the "Milk of choice" options (pick one) rather than a regular add-on. */
+export type Addon = { id: string; name: string; price: number; milk?: boolean };
 export type Category = "coffee" | "matcha";
 export const SWEETNESS = ["Not sweet", "Balanced", "Give me sugar"] as const;
 export type Sweetness = (typeof SWEETNESS)[number];

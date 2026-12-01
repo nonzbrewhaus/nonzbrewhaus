@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Private business files and local tool config: never commit (the repo is public)
+*.xlsx
+*.xls
+*.csv
+/.claude/

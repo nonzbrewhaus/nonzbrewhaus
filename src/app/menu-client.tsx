@@ -31,6 +31,9 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
   const [open, setOpen] = useState<MenuItem | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [sweetness, setSweetness] = useState<Sweetness>(DEFAULT_SWEETNESS);
+  const [milk, setMilk] = useState<string | null>(null); // null = regular milk
+  const milks = addons.filter((a) => a.milk);
+  const extras = addons.filter((a) => !a.milk);
   const [announce, setAnnounce] = useState("");
 
   // Keep the saved basket in step with the live menu: fresh prices, drop anything no longer sold.
@@ -52,19 +55,20 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
     setOpen(item);
     setPicked(new Set());
     setSweetness(DEFAULT_SWEETNESS);
+    setMilk(null);
     dialogRef.current?.showModal();
   }
 
   function dropInBasket() {
     if (!open) return;
-    const chosen = addons.filter((a) => picked.has(a.id));
+    const chosen = addons.filter((a) => a.id === milk || picked.has(a.id));
     cart.add({ itemId: open.id, name: open.name, category: open.category, price: open.price, addons: chosen, sweetness });
     dialogRef.current?.close();
     flyToBasket(fromRect.current, { matcha: open.category === "matcha", foam: chosen.length > 0 });
     setAnnounce(`${open.name} added to your basket.`);
   }
 
-  const sheetTotal = open ? open.price + addons.filter((a) => picked.has(a.id)).reduce((s, a) => s + a.price, 0) : 0;
+  const sheetTotal = open ? open.price + addons.filter((a) => a.id === milk || picked.has(a.id)).reduce((s, a) => s + a.price, 0) : 0;
 
   return (
     <>
@@ -144,10 +148,31 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
                 ))}
               </div>
             </fieldset>
-            {addons.length > 0 && (
+            {milks.length > 0 && (
+              <fieldset className="mt-3.5">
+                <legend className="mb-1.5 text-[13px] font-bold tracking-wider">MILK OF CHOICE</legend>
+                {[{ id: null, name: "Regular milk", price: 0 }, ...milks].map((m) => (
+                  <label
+                    key={m.id ?? "regular"}
+                    className={`mb-2 flex min-h-[50px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-brown px-3.5 text-[15px] ${milk === m.id ? "bg-cream" : "bg-[#FFF8F4]"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="milk"
+                      checked={milk === m.id}
+                      onChange={() => setMilk(m.id)}
+                      className="size-5 accent-[var(--brown)]"
+                    />
+                    <span className="flex-1 font-semibold">{m.name}</span>
+                    {m.price > 0 && <span className="font-bold">+{Number(m.price)}</span>}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {extras.length > 0 && (
               <fieldset className="mt-3.5">
                 <legend className="mb-1.5 text-[13px] font-bold tracking-wider">ADD-ONS (OPTIONAL)</legend>
-                {addons.map((a) => (
+                {extras.map((a) => (
                   <label
                     key={a.id}
                     className={`mb-2 flex min-h-[50px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-brown px-3.5 text-[15px] ${picked.has(a.id) ? "bg-cream" : "bg-[#FFF8F4]"}`}
@@ -164,7 +189,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
                       className="size-5 accent-[var(--brown)]"
                     />
                     <span className="flex-1 font-semibold">{a.name}</span>
-                    <span className="font-bold">+{Number(a.price)}</span>
+                    {a.price > 0 && <span className="font-bold">+{Number(a.price)}</span>}
                   </label>
                 ))}
               </fieldset>
