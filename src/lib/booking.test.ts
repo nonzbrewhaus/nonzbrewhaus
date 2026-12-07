@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_NOTE, addLine, cartTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
+import { MAX_NOTE, addLine, cartTotals, categoryTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
 
 const latte = { itemId: "latte", name: "Iced Latte", category: "coffee" as const, price: 125 };
 const oat = { id: "oat", name: "Oat Milk", price: 40 };
@@ -81,4 +81,12 @@ test("sweetness: separate lines per level; Balanced keeps the old key; note pref
   assert.equal(lineNote({ note: "" }), "");
   // Longest prefix + longest note still fits the database's 120 per drink.
   assert.ok(lineNote({ sweetness: "Give me sugar", note: "x".repeat(MAX_NOTE) }).length <= 120);
+});
+
+test("categoryTotals: per-section totals include add-ons and quantity", () => {
+  let lines = addLine([], { ...latte, addons: [] });
+  lines = addLine(lines, { itemId: "matcha", name: "Iced Matcha", category: "matcha", price: 150, addons: [oat] });
+  lines = setQty(lines, lines[0].key, 2);
+  assert.deepEqual(categoryTotals(lines), { coffee: 250, matcha: 190 });
+  assert.deepEqual(categoryTotals([]), {});
 });

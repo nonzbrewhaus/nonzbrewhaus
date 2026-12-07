@@ -50,6 +50,13 @@ export function unitPrice(line: Pick<CartLine, "price" | "addons">): number {
   return line.price + line.addons.reduce((s, a) => s + a.price, 0);
 }
 
+/** Basket total per menu section ({ coffee: 250, matcha: 190 }), for section-only promo codes. Mirrors create_order. */
+export function categoryTotals(lines: CartLine[]): Partial<Record<Category, number>> {
+  const out: Partial<Record<Category, number>> = {};
+  for (const l of lines) out[l.category] = (out[l.category] ?? 0) + unitPrice(l) * l.qty;
+  return out;
+}
+
 export function cartTotals(lines: CartLine[]) {
   return lines.reduce(
     (t, l) => ({ drinks: t.drinks + l.qty, total: t.total + unitPrice(l) * l.qty }),
@@ -130,4 +137,5 @@ export const ORDER_ERRORS: Record<string, string> = {
   PROMO_MIN_ORDER: "Your order is below this promo code's minimum.",
   PROMO_USED_UP: "That promo code has been fully used.",
   PROMO_ALREADY_USED: "You've already used this promo code.",
+  PROMO_NOT_APPLICABLE: "That promo code doesn't apply to the drinks in your basket.",
 };

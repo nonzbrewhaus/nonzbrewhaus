@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { ORDER_ERRORS } from "@/lib/booking";
+import { CATEGORIES, ORDER_ERRORS } from "@/lib/booking";
 
 export type PlaceOrderInput = {
   name: string;
@@ -15,12 +15,16 @@ export type PlaceOrderInput = {
 const PROMO = /^[A-Za-z0-9 ]{0,24}$/;
 
 /** Checkout preview of a promo code; create_order re-checks it when the order is placed. */
-export async function previewPromo(code: string, phone: string, total: number): Promise<{ ok: true; code: string; discount: number } | { ok: false; error: string }> {
+export async function previewPromo(code: string, phone: string, total: number, byCategory: Record<string, number>): Promise<{ ok: true; code: string; discount: number } | { ok: false; error: string }> {
   if (typeof code !== "string" || !PROMO.test(code) || !code.trim() || typeof phone !== "string" || !Number.isFinite(total)) {
     return { ok: false, error: ORDER_ERRORS.PROMO_INVALID };
   }
+  const keys: string[] = CATEGORIES.map((c) => c.key);
+  const sections = Object.fromEntries(
+    Object.entries(byCategory ?? {}).filter(([k, v]) => keys.includes(k) && Number.isFinite(v) && v >= 0 && v <= 100_000),
+  );
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("check_promo", { p_code: code, p_phone: phone.slice(0, 40), p_total: total });
+  const { data, error } = await supabase.rpc("check_promo", { p_code: code, p_phone: phone.slice(0, 40), p_total: total, p_by_category: sections });
   if (error || !data) return { ok: false, error: "Couldn't check the code. Please try again." };
   if (data.error) {
     const min = data.error === "PROMO_MIN_ORDER" && data.min_order ? ` Add drinks to reach ${Number(data.min_order)} EGP.` : "";

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
 import { BasketEditor } from "@/components/basket-editor";
-import { cartTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
+import { cartTotals, categoryTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { readCustomer, saveCustomer } from "@/lib/customer";
 import { rememberOrder } from "@/lib/recent-orders";
@@ -34,7 +34,7 @@ export function DetailsClient() {
   function applyPromo(code = promoInput) {
     if (!code.trim()) return;
     startCheck(async () => {
-      const res = await previewPromo(code, phone, total);
+      const res = await previewPromo(code, phone, total, categoryTotals(lines));
       setPromo(res.ok ? { code: res.code, discount: res.discount } : null);
       setPromoMsg(res.ok ? "" : res.error);
     });

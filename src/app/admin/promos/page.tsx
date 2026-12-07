@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
+import { CATEGORIES, type Category } from "@/lib/booking";
 import { cairoDateLabel, cairoDay } from "@/lib/cairo";
 import { createPromo, setPromoActive } from "./actions";
 
@@ -8,6 +9,7 @@ type Promo = {
   code: string;
   kind: "percent" | "fixed";
   amount: number;
+  category: Category | null;
   active: boolean;
   expires_on: string | null;
   max_uses: number | null;
@@ -60,6 +62,15 @@ async function Promos() {
               </select>
             </label>
             <Field label="Amount (% or EGP)" name="amount" type="number" required min={1} step="1" placeholder="10" />
+            <label className="block">
+              <span className="text-sm font-semibold">Applies to</span>
+              <select name="category" defaultValue="all" className="field mt-1">
+                <option value="all">All drinks</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c.key} value={c.key}>Only {c.title}</option>
+                ))}
+              </select>
+            </label>
             <Field label="Last day it works (optional)" name="expires_on" type="date" min={today} />
             <Field label="Max total uses (optional)" name="max_uses" type="number" min={1} step="1" placeholder="e.g. 20" />
             <Field label="Minimum order, EGP (optional)" name="min_order" type="number" min={0} step="1" placeholder="e.g. 200" />
@@ -87,7 +98,10 @@ async function Promos() {
             return (
               <li key={p.code} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                 <span className="font-bold tracking-wider">{p.code}</span>
-                <span className="font-semibold">{p.kind === "percent" ? `${Number(p.amount)}% off` : `${Number(p.amount)} EGP off`}</span>
+                <span className="font-semibold">
+                  {p.kind === "percent" ? `${Number(p.amount)}% off` : `${Number(p.amount)} EGP off`}{" "}
+                  {p.category ? `${CATEGORIES.find((c) => c.key === p.category)?.title ?? p.category} only` : "all drinks"}
+                </span>
                 <span
                   className={`rounded-full border-[1.5px] border-brown px-2 text-xs font-bold ${live ? "bg-[#BFE3C6]" : "bg-[#E3E0DD]"}`}
                 >
