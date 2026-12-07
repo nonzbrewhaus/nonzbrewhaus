@@ -11,6 +11,8 @@ export type AdminOrder = {
   pickup_at: string;
   expires_at: string;
   total: number;
+  discount?: number;
+  promo_code?: string | null;
   drinks: number;
   notes: string;
   proof: string | null;
@@ -57,6 +59,9 @@ export function OrderCard({ o, receiptUrl, showDate = false }: { o: AdminOrder; 
           </li>
         ))}
       </ul>
+      {Number(o.discount) > 0 && (
+        <p className="mt-1 text-sm"><strong>Promo {o.promo_code}:</strong> −{Number(o.discount)} EGP (total already discounted)</p>
+      )}
       {o.notes && <p className="mt-1 text-sm"><strong>Notes:</strong> {o.notes}</p>}
       {o.status === "pending_payment" && (
         <p className="mt-1 text-xs">Hold ends {cairoTime(o.expires_at)} · ordered {cairoTime(o.created_at)}</p>

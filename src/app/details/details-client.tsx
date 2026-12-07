@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
 import { BasketEditor } from "@/components/basket-editor";
 import { cartTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { readCustomer, saveCustomer } from "@/lib/customer";
 import { rememberOrder } from "@/lib/recent-orders";
-import { placeOrder } from "./actions";
+import { placeOrder, previewPromo } from "./actions";
 
 
 export function DetailsClient() {
@@ -25,6 +25,25 @@ export function DetailsClient() {
   const [touched, setTouched] = useState(false);
   const [pending, startTransition] = useTransition();
   const [placed, setPlaced] = useState<string | null>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
+  const [promoMsg, setPromoMsg] = useState("");
+  const [checking, startCheck] = useTransition();
+  const payable = total - (promo?.discount ?? 0);
+
+  function applyPromo(code = promoInput) {
+    if (!code.trim()) return;
+    startCheck(async () => {
+      const res = await previewPromo(code, phone, total);
+      setPromo(res.ok ? { code: res.code, discount: res.discount } : null);
+      setPromoMsg(res.ok ? "" : res.error);
+    });
+  }
+  // The discount (and a code's minimum order) depends on the basket: re-check when the total changes.
+  useEffect(() => {
+    if (promo) applyPromo(promo.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total]);
 
   const phoneOk = normalizeEgPhone(phone) !== null;
   const ready = name.trim().length > 0 && phoneOk && drinks > 0 && !!slot;
@@ -41,6 +60,7 @@ export function DetailsClient() {
         notes: notes.trim(),
         pickupAt: slot.pickupAt,
         items: lines.map((l) => ({ itemId: l.itemId, qty: l.qty, addonIds: l.addons.map((a) => a.id), note: lineNote(l) })),
+        promo: promo?.code,
       });
       if (res.ok) {
         saveCustomer({ name, phone });
@@ -50,6 +70,7 @@ export function DetailsClient() {
         cart.clear();
       } else {
         if (res.slotProblem) cart.setSlot(null);
+        if (res.promoProblem) setPromo(null);
         setError({ text: res.error, slotProblem: res.slotProblem });
       }
     });
@@ -114,9 +135,47 @@ export function DetailsClient() {
           />
         </label>
 
+        <div className="mt-3">
+          <label htmlFor="promo" className="block text-[13px] font-bold">Promo code (optional)</label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="promo"
+              value={promoInput}
+              onChange={(e) => setPromoInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault(); // Enter here applies the code, it doesn't place the order
+                  applyPromo();
+                }
+              }}
+              maxLength={20}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              className="field flex-1 text-base tracking-wider"
+            />
+            <button type="button" onClick={() => applyPromo()} disabled={!promoInput.trim() || checking} className="btn btn-secondary">
+              {checking ? "Checking…" : "Apply"}
+            </button>
+          </div>
+          {promo && (
+            <p role="status" className="mt-1 flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+              ✓ {promo.code} applied: −{promo.discount} EGP
+              <button type="button" onClick={() => setPromo(null)} className="min-h-11 underline">Remove</button>
+            </p>
+          )}
+          {promoMsg && <p role="alert" className="mt-1 text-sm font-semibold text-red-800">{promoMsg}</p>}
+        </div>
+
         <div className="mt-4 border-t-[1.5px] border-brown pt-2.5">
           <p className="mt-1.5 flex justify-between text-sm"><span>Pickup</span><span className="font-bold">{slot.label}</span></p>
-          <p className="mt-1.5 flex justify-between text-lg font-bold"><span>Total</span><span>{total} EGP</span></p>
+          {promo && (
+            <>
+              <p className="mt-1.5 flex justify-between text-sm"><span>Drinks</span><span>{total} EGP</span></p>
+              <p className="mt-1.5 flex justify-between text-sm"><span>Promo {promo.code}</span><span className="font-bold">−{promo.discount} EGP</span></p>
+            </>
+          )}
+          <p className="mt-1.5 flex justify-between text-lg font-bold"><span>Total</span><span>{payable} EGP</span></p>
           <p className="mt-2.5 text-xs">You&apos;ll pay by InstaPay on the next screen. We hold your slot while you pay.</p>
         </div>
 
@@ -130,7 +189,7 @@ export function DetailsClient() {
 
       <BasketBar
         editable={false}
-        title={`${total} EGP`}
+        title={`${payable} EGP`}
         sub={ready ? "Ready to place" : "Add your name and phone"}
         action={
           <button type="submit" form="details-form" disabled={pending} className={ready && !pending ? barButtonOn : barButtonOff.replace("pointer-events-none ", "")}>

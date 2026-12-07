@@ -12,6 +12,8 @@ type Order = {
   pickup_at: string;
   expires_at: string;
   total: number;
+  discount?: number;
+  promo_code?: string | null;
   drinks: number;
   notes: string;
   items: { name: string; price: number; qty: number; note?: string; addons: { name: string; price: number }[] }[];
@@ -152,6 +154,9 @@ async function OrderView({ params }: { params: PageProps<"/o/[code]">["params"] 
         </ul>
         {order.notes && <p className="mt-1 text-[13px]">Notes: {order.notes}</p>}
         <p className="mt-2 flex justify-between"><span>Pickup</span><strong>{pickup}</strong></p>
+        {Number(order.discount) > 0 && (
+          <p className="mt-1 flex justify-between"><span>Promo {order.promo_code}</span><strong>−{Number(order.discount)} EGP</strong></p>
+        )}
         <p className="mt-1 flex justify-between"><span>Total</span><strong>{Number(order.total)} EGP</strong></p>
       </div>
 

@@ -125,4 +125,9 @@ export const ORDER_ERRORS: Record<string, string> = {
   SLOT_UNAVAILABLE: "That pickup time isn't available anymore. Please pick another.",
   SLOT_FULL: "That pickup slot just filled up. Please pick another time.",
   TOO_MANY_PENDING: "You already have 2 orders waiting for payment. Please pay or wait for them to expire.",
+  PROMO_INVALID: "That promo code isn't valid.",
+  PROMO_EXPIRED: "That promo code has expired.",
+  PROMO_MIN_ORDER: "Your order is below this promo code's minimum.",
+  PROMO_USED_UP: "That promo code has been fully used.",
+  PROMO_ALREADY_USED: "You've already used this promo code.",
 };
