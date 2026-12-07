@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
 import { CATEGORIES, type Category } from "@/lib/booking";
 import { cairoDateLabel, cairoDay } from "@/lib/cairo";
-import { createPromo, setPromoActive } from "./actions";
+import { createPromo, setPromoActive, updatePromo } from "./actions";
 
 type Promo = {
   code: string;
@@ -54,31 +54,8 @@ async function Promos() {
         <ActionForm action={createPromo} submitLabel="Create code" className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Code" name="code" required minLength={3} maxLength={20} placeholder="NONZ10" autoCapitalize="characters" />
-            <label className="block">
-              <span className="text-sm font-semibold">Discount type</span>
-              <select name="kind" defaultValue="percent" className="field mt-1">
-                <option value="percent">% off the order</option>
-                <option value="fixed">EGP off the order</option>
-              </select>
-            </label>
-            <Field label="Amount (% or EGP)" name="amount" type="number" required min={1} step="1" placeholder="10" />
-            <label className="block">
-              <span className="text-sm font-semibold">Applies to</span>
-              <select name="category" defaultValue="all" className="field mt-1">
-                <option value="all">All drinks</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c.key} value={c.key}>Only {c.title}</option>
-                ))}
-              </select>
-            </label>
-            <Field label="Last day it works (optional)" name="expires_on" type="date" min={today} />
-            <Field label="Max total uses (optional)" name="max_uses" type="number" min={1} step="1" placeholder="e.g. 20" />
-            <Field label="Minimum order, EGP (optional)" name="min_order" type="number" min={0} step="1" placeholder="e.g. 200" />
           </div>
-          <label className="flex min-h-11 items-center gap-2">
-            <input name="once_per_customer" type="checkbox" className="size-5 accent-[var(--brown)]" />
-            <span className="text-sm font-semibold">Once per customer (per phone number)</span>
-          </label>
+          <PromoFields minDate={today} />
         </ActionForm>
       </section>
 
@@ -118,12 +95,54 @@ async function Promos() {
                   variant="secondary"
                   className="sm:ml-auto"
                 />
+                <details className="w-full">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">Edit {p.code}</summary>
+                  <ActionForm action={updatePromo.bind(null, p.code)} submitLabel="Save changes" className="mt-2 space-y-3">
+                    <PromoFields p={p} />
+                    <p className="text-xs">Orders already placed keep the discount they got.</p>
+                  </ActionForm>
+                </details>
               </li>
             );
           })}
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Discount, scope and limits; pre-filled from p when editing. Shared by Create and Edit. */
+function PromoFields({ p, minDate }: { p?: Promo; minDate?: string }) {
+  const opt = (v: number | null | undefined) => (v === null || v === undefined ? undefined : Number(v));
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block">
+          <span className="text-sm font-semibold">Discount type</span>
+          <select name="kind" defaultValue={p?.kind ?? "percent"} className="field mt-1">
+            <option value="percent">% off</option>
+            <option value="fixed">EGP off</option>
+          </select>
+        </label>
+        <Field label="Amount (% or EGP)" name="amount" type="number" required min={1} step="1" placeholder="10" defaultValue={opt(p?.amount)} />
+        <label className="block">
+          <span className="text-sm font-semibold">Applies to</span>
+          <select name="category" defaultValue={p?.category ?? "all"} className="field mt-1">
+            <option value="all">All drinks</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.key} value={c.key}>Only {c.title}</option>
+            ))}
+          </select>
+        </label>
+        <Field label="Last day it works (optional)" name="expires_on" type="date" min={minDate} defaultValue={p?.expires_on ?? undefined} />
+        <Field label="Max total uses (optional)" name="max_uses" type="number" min={1} step="1" placeholder="e.g. 20" defaultValue={opt(p?.max_uses)} />
+        <Field label="Minimum order, EGP (optional)" name="min_order" type="number" min={0} step="1" placeholder="e.g. 200" defaultValue={opt(p?.min_order)} />
+      </div>
+      <label className="flex min-h-11 items-center gap-2">
+        <input name="once_per_customer" type="checkbox" defaultChecked={p?.once_per_customer} className="size-5 accent-[var(--brown)]" />
+        <span className="text-sm font-semibold">Once per customer (per phone number)</span>
+      </label>
+    </>
   );
 }
 
