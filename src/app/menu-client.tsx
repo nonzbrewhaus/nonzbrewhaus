@@ -90,7 +90,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
   /** Oh Crumbs treats go straight in: no sweetness, milk or add-ons to pick. */
   function addPiece(item: MenuItem, button: HTMLButtonElement) {
     cart.add({ itemId: item.id, name: item.name, category: item.category, price: item.price, addons: [], sweetness: DEFAULT_SWEETNESS });
-    flyToBasket(button.getBoundingClientRect(), { color: CATEGORIES.find((c) => c.key === "crumbs")!.cup, foam: false });
+    flyToBasket(button.getBoundingClientRect(), { color: CATEGORIES.find((c) => c.key === "crumbs")!.cup, cookie: true });
     setAnnounce(`${item.name} added to your basket.`);
   }
 
