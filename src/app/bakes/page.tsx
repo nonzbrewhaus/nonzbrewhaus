@@ -117,16 +117,16 @@ async function Bakes() {
         </ActionForm>
       </section>
 
-      <section className="card mt-6 p-4">
-        <h2 className="font-serif text-xl font-bold italic">Your password</h2>
-        <p className="mt-1 text-sm">Sign in with your email and this password. At least 12 characters.</p>
-        <ActionForm action={setPassword} submitLabel="Save password" variant="secondary" className="mt-3 grid gap-3 sm:grid-cols-2">
+      {/* Kept small and folded away: only needed once, to stop signing in with email links. */}
+      <details className="mt-6 px-1 text-sm">
+        <summary className="cursor-pointer py-2 font-semibold underline">Change my password</summary>
+        <ActionForm action={setPassword} submitLabel="Save password" variant="secondary" className="mt-2 grid gap-3 sm:grid-cols-2">
           {/* Lets password managers save the password under the right account. */}
           <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
           <Field label="New password" name="password" type="password" minLength={12} maxLength={72} required autoComplete="new-password" />
           <Field label="Type it again" name="confirm" type="password" minLength={12} maxLength={72} required autoComplete="new-password" />
         </ActionForm>
-      </section>
+      </details>
     </>
   );
 }
