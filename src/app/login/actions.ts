@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { homeFor } from "@/lib/auth";
 import type { ActionResult } from "@/lib/form";
 
 export async function signInWithPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -17,7 +18,7 @@ export async function signInWithPassword(_prev: ActionResult | null, fd: FormDat
     // Same message for unknown email and wrong password, so the form can't probe for accounts.
     return { ok: false, message: "Wrong email or password." };
   }
-  redirect("/admin"); // requireAdmin there still checks the admins table.
+  redirect(await homeFor(supabase)); // the page there still checks access itself.
 }
 
 export async function sendMagicLink(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {

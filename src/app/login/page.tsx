@@ -12,7 +12,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="mx-auto flex w-full max-w-sm flex-1 items-center p-4">
       <div className="card w-full p-6">
         <p className="text-center text-xs tracking-[0.3em]">NONZZ&apos;S BREW HAUS</p>
-        <h1 className="mt-2 text-center font-serif text-4xl font-bold italic">Owner sign in</h1>
+        <h1 className="mt-2 text-center font-serif text-4xl font-bold italic">Sign in</h1>
         <Suspense>
           <ErrorNote searchParams={searchParams} />
         </Suspense>

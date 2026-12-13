@@ -13,9 +13,13 @@ const DB_ERRORS: Record<string, string> = {
 };
 
 /** Shared wrapper for owner-only server actions: admin check, friendly errors, page refresh. */
-export async function runAdmin(paths: string[], fn: (supabase: Supabase) => Promise<string>): Promise<ActionResult> {
+export async function runAdmin(
+  paths: string[],
+  fn: (supabase: Supabase) => Promise<string>,
+  gate: () => Promise<{ supabase: Supabase }> = requireAdmin,
+): Promise<ActionResult> {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await gate();
     const message = await fn(supabase);
     paths.forEach((p) => revalidatePath(p));
     return { ok: true, message };

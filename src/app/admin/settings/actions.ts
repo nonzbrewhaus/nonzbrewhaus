@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireBakesAccess } from "@/lib/auth";
 import { InputError, num, text, time, type ActionResult } from "@/lib/form";
 
 /** Asks the low-stock-email Edge Function to send a test email now (it re-checks that the caller is the owner). */
@@ -35,7 +35,7 @@ export async function sendTestEmail(_prev: ActionResult | null, _fd: FormData): 
 
 /** Sets the owner's password so they can sign in without an email link. */
 export async function setPassword(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireBakesAccess(); // owner or bake partner: it only changes their own password
   const password = String(fd.get("password") ?? "");
   // Length is the main defence against guessing; Supabase bcrypt only uses the first 72 bytes.
   if (password.length < 12 || password.length > 72) return { ok: false, message: "Use 12 to 72 characters." };
