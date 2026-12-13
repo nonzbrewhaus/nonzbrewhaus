@@ -20,6 +20,37 @@ export type MenuItem = {
 };
 
 
+const BITE = "radial-gradient(circle at 100% 40%, #0000 0.2em, #000 0.21em), radial-gradient(circle at 88% 62%, #0000 0.13em, #000 0.14em)";
+/** The little bite out of the "h" in the Oh Crumbs logo. */
+const BITTEN = { maskImage: BITE, WebkitMaskImage: BITE, maskComposite: "intersect", WebkitMaskComposite: "source-in" } as const;
+
+/** Section icon, used in the headings and the tabs. Hot gets a steaming mug so it differs from iced Coffee. */
+function SectionIcon({ cat, size = 28 }: { cat: (typeof CATEGORIES)[number]; size?: number }) {
+  const line = { stroke: "#3A2218", strokeWidth: 1.6, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+  if (cat.key === "crumbs")
+    return (
+      <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M13 2a11 11 0 1 0 11 11 4 4 0 0 1-4-4 4 4 0 0 1-4-4 4 4 0 0 1-3-3z" fill={cat.cup} {...line} />
+        <circle cx="9" cy="10" r="1.6" fill="#3A2218" /><circle cx="14" cy="16" r="1.6" fill="#3A2218" /><circle cx="8" cy="17" r="1.4" fill="#3A2218" />
+      </svg>
+    );
+  if (cat.key === "hot")
+    return (
+      <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M9 2.5c-1 1.2 1 2.3 0 3.5M13 2.5c-1 1.2 1 2.3 0 3.5" fill="none" {...line} />
+        <path d="M3 9h16v8a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z" fill={cat.cup} {...line} />
+        <path d="M19 11.5h1.5a3 3 0 0 1 0 6H19" fill="none" {...line} />
+      </svg>
+    );
+  return (
+    <svg width={size} height={size} viewBox="0 0 22 28" aria-hidden="true">
+      <path d="M3 7h16l-2 19H5z" fill={cat.cup} {...line} />
+      <path d="M2 5h18v3H2z" fill="#F0E4DA" {...line} />
+      <path d="M12 5l2-4" {...line} />
+    </svg>
+  );
+}
+
 export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon[] }) {
   const { lines } = useCart();
   const { drinks } = cartTotals(lines);
@@ -56,6 +87,13 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
     dialogRef.current?.showModal();
   }
 
+  /** Oh Crumbs treats go straight in: no sweetness, milk or add-ons to pick. */
+  function addPiece(item: MenuItem, button: HTMLButtonElement) {
+    cart.add({ itemId: item.id, name: item.name, category: item.category, price: item.price, addons: [], sweetness: DEFAULT_SWEETNESS });
+    flyToBasket(button.getBoundingClientRect(), { color: CATEGORIES.find((c) => c.key === "crumbs")!.cup, foam: false });
+    setAnnounce(`${item.name} added to your basket.`);
+  }
+
   function dropInBasket() {
     if (!open) return;
     const chosen = addons.filter((a) => a.id === milk || picked.has(a.id));
@@ -66,22 +104,66 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
     setAnnounce(`${open.name} added to your basket.`);
   }
 
+  // Section tabs (sticky, like delivery apps): the tab of the section you're reading stays underlined.
+  const sections = CATEGORIES.filter((c) => items.some((i) => i.category === c.key));
+  const [activeTab, setActiveTab] = useState<string>(sections[0]?.key ?? "");
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // A tapped tab stays chosen even if its section is too short to reach the top (e.g. the last one).
+  const tappedAt = useRef(0);
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      (entries) => Date.now() - tappedAt.current > 1000 && entries.forEach((e) => e.isIntersecting && setActiveTab(e.target.id.slice(4))),
+      { rootMargin: "-60px 0px -65% 0px" },
+    );
+    document.querySelectorAll("section[id^='sec-']").forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [items]);
+  useEffect(() => {
+    const tab = document.getElementById(`tab-${activeTab}`);
+    if (tab && tabsRef.current) tabsRef.current.scrollTo({ left: tab.offsetLeft - 20, behavior: "smooth" });
+  }, [activeTab]);
+
   const sheetTotal = open ? open.price + addons.filter((a) => a.id === milk || picked.has(a.id)).reduce((s, a) => s + a.price, 0) : 0;
 
   return (
     <>
+      {sections.length > 1 && (
+        <nav aria-label="Menu sections" className="sticky top-0 z-10 -mx-5 mt-4 border-b-[1.5px] border-brown/20 bg-pink px-5">
+          <div ref={tabsRef} className="flex justify-around gap-3 overflow-x-auto [scrollbar-width:none]">
+            {sections.map((c) => (
+              <a
+                key={c.key}
+                id={`tab-${c.key}`}
+                href={`#sec-${c.key}`}
+                aria-current={activeTab === c.key ? "true" : undefined}
+                onClick={() => {
+                  tappedAt.current = Date.now();
+                  setActiveTab(c.key);
+                }}
+                aria-label={c.title}
+                title={c.title}
+                className={`grid min-h-11 min-w-11 shrink-0 place-items-center border-b-[3px] py-1.5 ${activeTab === c.key ? "border-brown" : "border-transparent opacity-50"}`}
+              >
+                <SectionIcon cat={c} size={30} />
+              </a>
+            ))}
+          </div>
+        </nav>
+      )}
       {CATEGORIES.map((cat) => {
         const list = items.filter((i) => i.category === cat.key);
         if (!list.length) return null;
         return (
-          <section key={cat.key} aria-labelledby={`cat-${cat.key}`}>
+          <section key={cat.key} id={`sec-${cat.key}`} aria-labelledby={`cat-${cat.key}`} className="scroll-mt-12">
             <h2 id={`cat-${cat.key}`} className="mb-2 mt-6 flex items-center gap-2.5 font-serif text-[28px] font-bold italic">
-              <svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true">
-                <path d="M3 7h16l-2 19H5z" fill={cat.cup} stroke="#3A2218" strokeWidth="1.6" strokeLinejoin="round" />
-                <path d="M2 5h18v3H2z" fill="#F0E4DA" stroke="#3A2218" strokeWidth="1.6" />
-                <path d="M12 5l2-4" stroke="#3A2218" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              {cat.title}
+              <SectionIcon cat={cat} />
+              {cat.key === "crumbs" ? (
+                <span>
+                  Bakes by O<span className="inline-block" style={BITTEN}>h</span> Crumbs
+                </span>
+              ) : (
+                cat.title
+              )}
             </h2>
             <ul>
               {list.map((item) => {
@@ -109,7 +191,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
                     {item.available && (
                       <button
                         type="button"
-                        onClick={(e) => openSheet(item, e.currentTarget)}
+                        onClick={(e) => (item.category === "crumbs" ? addPiece(item, e.currentTarget) : openSheet(item, e.currentTarget))}
                         aria-label={`Add ${item.name}${n ? `, ${n} in basket` : ""}`}
                         className={`min-h-11 min-w-16 rounded-full border-[1.5px] border-brown px-3 text-sm font-bold shadow-[2px_2px_0_#3A2218] ${n ? "bg-brown text-cream" : "bg-cream"}`}
                       >

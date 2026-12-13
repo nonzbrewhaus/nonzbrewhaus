@@ -54,6 +54,7 @@ export async function saveProduct(kind: Kind, id: string | null, _prev: ActionRe
     }
     const { error } = await supabase.from(t).insert({ ...row, status: "paused" });
     if (error) throw error;
+    if (row.category === "crumbs") return "Added as Paused. Restock it on the Inventory page with how many pieces you have, then set it Active.";
     return "Added as Paused. Give it a recipe (Recipes page), then set it Active.";
   });
 }

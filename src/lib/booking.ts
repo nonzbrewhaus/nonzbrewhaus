@@ -8,6 +8,8 @@ export const CATEGORIES = [
   { key: "hot", title: "Hot", cup: "#8A5A3B" },
   { key: "matcha", title: "Matcha", cup: "#9CC08A" },
   { key: "other", title: "Sip Something Else", cup: "#E9A93A" },
+  // Desserts and bakes by the piece: no sweetness/milk/add-ons, stock counted per piece (DB trigger).
+  { key: "crumbs", title: "Bakes by Oh Crumbs", cup: "#C68B4E" },
 ] as const;
 export type Category = (typeof CATEGORIES)[number]["key"];
 export const SWEETNESS = ["Not sweet", "Balanced", "Give me sugar"] as const;
@@ -129,6 +131,7 @@ export const ORDER_ERRORS: Record<string, string> = {
   INVALID_NOTES: "Notes are too long (500 characters max).",
   INVALID_ITEMS: "Something's off with your basket. Please review it and try again.",
   ITEM_UNAVAILABLE: "One of your drinks isn't available right now. Please update your basket.",
+  NOT_ENOUGH_STOCK: "We don't have that many Oh Crumbs treats left. Please lower the amount in your basket.",
   SLOT_UNAVAILABLE: "That pickup time isn't available anymore. Please pick another.",
   SLOT_FULL: "That pickup slot just filled up. Please pick another time.",
   TOO_MANY_PENDING: "You already have 2 orders waiting for payment. Please pay or wait for them to expire.",
