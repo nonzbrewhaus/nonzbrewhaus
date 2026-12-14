@@ -93,6 +93,7 @@ export async function saveSettings(_prev: ActionResult | null, fd: FormData): Pr
         booking_days_ahead: num(fd, "booking_days_ahead", { min: 0, max: 14, int: true }),
         overhead_pct: num(fd, "overhead_pct", { min: 0, max: 100 }),
         margin_target_pct: num(fd, "margin_target_pct", { min: 0, max: 100 }),
+        bake_deal_pct: num(fd, "bake_deal_pct", { min: 0, max: 50, int: true }),
         low_stock_email_time: time(fd, "low_stock_email_time"),
         week_starts_on: num(fd, "week_starts_on", { min: 0, max: 6, int: true }),
       })

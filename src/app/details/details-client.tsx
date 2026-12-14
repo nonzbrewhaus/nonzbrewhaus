@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
 import { BasketEditor } from "@/components/basket-editor";
-import { cartTotals, categoryTotals, lineNote, normalizeEgPhone } from "@/lib/booking";
+import { cartTotals, categoryTotals, lineNote, normalizeEgPhone, bakeDealDiscount } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 import { readCustomer, saveCustomer } from "@/lib/customer";
 import { rememberOrder } from "@/lib/recent-orders";
 import { placeOrder, previewPromo } from "./actions";
 
 
-export function DetailsClient() {
+export function DetailsClient({ dealPct }: { dealPct: number }) {
   const router = useRouter();
   const { lines, slot } = useCart();
   const { drinks, total } = cartTotals(lines);
@@ -29,7 +29,8 @@ export function DetailsClient() {
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
   const [promoMsg, setPromoMsg] = useState("");
   const [checking, startCheck] = useTransition();
-  const payable = total - (promo?.discount ?? 0);
+  const deal = bakeDealDiscount(lines, dealPct);
+  const payable = Math.max(0, total - (promo?.discount ?? 0) - deal);
 
   function applyPromo(code = promoInput) {
     if (!code.trim()) return;
@@ -169,12 +170,11 @@ export function DetailsClient() {
 
         <div className="mt-4 border-t-[1.5px] border-brown pt-2.5">
           <p className="mt-1.5 flex justify-between text-sm"><span>Pickup</span><span className="font-bold">{slot.label}</span></p>
-          {promo && (
-            <>
-              <p className="mt-1.5 flex justify-between text-sm"><span>Drinks</span><span>{total} EGP</span></p>
-              <p className="mt-1.5 flex justify-between text-sm"><span>Promo {promo.code}</span><span className="font-bold">−{promo.discount} EGP</span></p>
-            </>
+          {(promo || deal > 0) && <p className="mt-1.5 flex justify-between text-sm"><span>Basket</span><span>{total} EGP</span></p>}
+          {deal > 0 && (
+            <p className="mt-1.5 flex justify-between text-sm"><span>Coffee + bake deal ({dealPct}% off)</span><span className="font-bold">−{deal} EGP</span></p>
           )}
+          {promo && <p className="mt-1.5 flex justify-between text-sm"><span>Promo {promo.code}</span><span className="font-bold">−{promo.discount} EGP</span></p>}
           <p className="mt-1.5 flex justify-between text-lg font-bold"><span>Total</span><span>{payable} EGP</span></p>
           <p className="mt-2.5 text-xs">You&apos;ll pay by InstaPay on the next screen. We hold your slot while you pay.</p>
         </div>

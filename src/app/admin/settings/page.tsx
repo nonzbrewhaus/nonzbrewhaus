@@ -67,6 +67,7 @@ async function Settings() {
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="font-serif text-xl font-bold italic">Costs & reports</legend>
           <Field label="Overhead added to drink cost (%)" name="overhead_pct" type="number" min={0} max={100} step="0.5" defaultValue={Number(s.overhead_pct)} />
+          <Field label="Coffee + bake deal (% off each pair, 0 = off)" name="bake_deal_pct" type="number" min={0} max={50} step={1} defaultValue={Number(s.bake_deal_pct)} />
           <Field label="Target margin (%)" name="margin_target_pct" type="number" min={0} max={100} step="0.5" defaultValue={Number(s.margin_target_pct)} />
           <Field label="Daily low-stock email at" name="low_stock_email_time" type="time" defaultValue={String(s.low_stock_email_time).slice(0, 5)} />
           <label className="block">

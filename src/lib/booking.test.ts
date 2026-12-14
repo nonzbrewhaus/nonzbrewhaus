@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_NOTE, addLine, cartTotals, categoryTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
+import { MAX_NOTE, addLine, bakeDealDiscount, cartTotals, categoryTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
 
 const latte = { itemId: "latte", name: "Iced Latte", category: "coffee" as const, price: 125 };
 const oat = { id: "oat", name: "Oat Milk", price: 40 };
@@ -89,4 +89,19 @@ test("categoryTotals: per-section totals include add-ons and quantity", () => {
   lines = setQty(lines, lines[0].key, 2);
   assert.deepEqual(categoryTotals(lines), { coffee: 250, matcha: 190 });
   assert.deepEqual(categoryTotals([]), {});
+});
+
+test("bakeDealDiscount: 10% off each coffee + bake pair, cheapest first, add-ons count", () => {
+  const bake = { itemId: "velvet", name: "Oh So Velvet", category: "crumbs" as const, price: 75, addons: [] };
+  const caramel = { itemId: "caramel", name: "Iced Salted Caramel Latte", category: "coffee" as const, price: 135, addons: [] };
+  const matcha = { itemId: "matcha", name: "Iced Matcha", category: "matcha" as const, price: 150, addons: [] };
+  assert.equal(bakeDealDiscount(addLine(addLine([], { ...latte, addons: [] }), bake), 10), 20); // (125 + 75) * 10%
+  // 2 coffees + 1 bake: only the cheaper coffee pairs
+  assert.equal(bakeDealDiscount(addLine(addLine(addLine([], { ...latte, addons: [] }), { ...caramel }), bake), 10), 20);
+  // 2 oat lattes (165) + 2 bakes: two pairs
+  let two = addLine(addLine([], { ...latte, addons: [oat] }), bake);
+  two = setQty(setQty(two, two[0].key, 2), two[1].key, 2);
+  assert.equal(bakeDealDiscount(two, 10), 48);
+  assert.equal(bakeDealDiscount(addLine(addLine([], matcha), bake), 10), 0); // matcha isn't coffee
+  assert.equal(bakeDealDiscount(addLine(addLine([], { ...latte, addons: [] }), bake), 0), 0); // deal off
 });

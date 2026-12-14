@@ -59,6 +59,21 @@ export function categoryTotals(lines: CartLine[]): Partial<Record<Category, numb
   return out;
 }
 
+/**
+ * Coffee + bake deal: every coffee (Coffee or Hot section, with its add-ons) paired with a bake gets pct% off the pair.
+ * Cheapest coffees pair with cheapest bakes. Mirrors create_order (the server decides the real discount).
+ */
+export function bakeDealDiscount(lines: CartLine[], pct: number): number {
+  const units = (cats: Category[]) =>
+    lines.filter((l) => cats.includes(l.category)).flatMap((l) => Array<number>(l.qty).fill(unitPrice(l))).sort((a, b) => a - b);
+  const coffees = units(["coffee", "hot"]);
+  const bakes = units(["crumbs"]);
+  const pairs = Math.min(coffees.length, bakes.length);
+  let sum = 0;
+  for (let i = 0; i < pairs; i++) sum += coffees[i] + bakes[i];
+  return pct > 0 ? Math.round((sum * pct) / 100) : 0;
+}
+
 export function cartTotals(lines: CartLine[]) {
   return lines.reduce(
     (t, l) => ({ drinks: t.drinks + l.qty, total: t.total + unitPrice(l) * l.qty }),

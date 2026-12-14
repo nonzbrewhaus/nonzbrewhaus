@@ -12,6 +12,7 @@ export type AdminOrder = {
   expires_at: string;
   total: number;
   discount?: number;
+  deal_discount?: number;
   promo_code?: string | null;
   drinks: number;
   notes: string;
@@ -59,6 +60,9 @@ export function OrderCard({ o, receiptUrl, showDate = false }: { o: AdminOrder; 
           </li>
         ))}
       </ul>
+      {Number(o.deal_discount) > 0 && (
+        <p className="mt-1 text-sm"><strong>Coffee + bake deal:</strong> −{Number(o.deal_discount)} EGP (total already discounted)</p>
+      )}
       {Number(o.discount) > 0 && (
         <p className="mt-1 text-sm"><strong>Promo {o.promo_code}:</strong> −{Number(o.discount)} EGP (total already discounted)</p>
       )}
