@@ -30,7 +30,7 @@ export default function Home() {
 
 async function Menu() {
   const supabase = await createClient();
-  const [itemsRes, addonsRes, soldOutRes] = await Promise.all([
+  const [itemsRes, addonsRes, soldOutRes, leftRes] = await Promise.all([
     supabase
       .from("menu_items")
       .select("id, category, name, description, price, is_signature, is_new, status, paused_display")
@@ -38,8 +38,11 @@ async function Menu() {
       .order("sort_order"),
     supabase.from("addons").select("id, name, price, is_milk").eq("status", "active").order("sort_order"),
     supabase.rpc("sold_out_products"),
+    supabase.rpc("bakes_left"),
   ]);
   // If the sold-out check fails, show the menu anyway: create_order re-checks before accepting an order.
+  // Bakes: pieces left, so the basket can't take more than there are. If it fails, create_order still checks.
+  const piecesLeft = new Map(((leftRes.data ?? []) as { item_id: string; pieces_left: number }[]).map((r) => [r.item_id, r.pieces_left]));
   const soldOut = new Set(((soldOutRes.data ?? []) as { product_id: string }[]).map((r) => r.product_id));
 
   if (itemsRes.error || addonsRes.error) {
@@ -58,6 +61,7 @@ async function Menu() {
       is_new: i.is_new,
       available: i.status === "active" && !soldOut.has(i.id),
       soldOut: i.status === "active" && soldOut.has(i.id),
+      left: piecesLeft.get(i.id),
     }));
   const addons = addonsRes.data
     .filter((a) => !soldOut.has(a.id))

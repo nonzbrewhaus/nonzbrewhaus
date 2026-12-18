@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_NOTE, addLine, bakeDealDiscount, cartTotals, categoryTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
+import { MAX_NOTE, addLine, bakeDealDiscount, countLabel, cartTotals, categoryTotals, dayLabel, formatSlotTime, lineKey, lineNote, normalizeEgPhone, removeLine, removeOne, setNote, setQty, type CartLine } from "./booking.ts";
 
 const latte = { itemId: "latte", name: "Iced Latte", category: "coffee" as const, price: 125 };
 const oat = { id: "oat", name: "Oat Milk", price: 40 };
@@ -21,7 +21,7 @@ test("totals include add-ons per drink", () => {
   lines = addLine(lines, { ...latte, addons: [oat] });
   lines = addLine(lines, { ...latte, addons: [oat] });
   lines = addLine(lines, { ...latte, addons: [] });
-  assert.deepEqual(cartTotals(lines), { drinks: 3, total: 165 * 2 + 125 });
+  assert.deepEqual(cartTotals(lines), { drinks: 3, bakes: 0, items: 3, total: 165 * 2 + 125 });
 });
 
 test("removeOne drops the line at zero", () => {
@@ -104,4 +104,17 @@ test("bakeDealDiscount: 10% off each coffee + bake pair, cheapest first, add-ons
   assert.equal(bakeDealDiscount(two, 10), 48);
   assert.equal(bakeDealDiscount(addLine(addLine([], matcha), bake), 10), 0); // matcha isn't coffee
   assert.equal(bakeDealDiscount(addLine(addLine([], { ...latte, addons: [] }), bake), 0), 0); // deal off
+});
+
+test("bakes: not drinks, and capped at pieces left", () => {
+  const cheese = { itemId: "cheese", name: "Say Cheese", category: "crumbs" as const, price: 60, addons: [], max: 1 };
+  let lines = addLine(addLine([], { ...latte, addons: [] }), cheese);
+  lines = addLine(lines, cheese); // only 1 left: stays 1
+  assert.equal(lines[1].qty, 1);
+  assert.equal(setQty(lines, lines[1].key, 3)[1].qty, 1);
+  assert.equal(addLine([], { ...cheese, max: 0 }).length, 0);
+  const t = cartTotals(lines);
+  assert.deepEqual([t.drinks, t.bakes, t.items], [1, 1, 2]);
+  assert.equal(countLabel(t), "1 drink · 1 bake");
+  assert.equal(countLabel({ drinks: 0, bakes: 3 }), "3 bakes");
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cartTotals } from "@/lib/booking";
+import { cartTotals, countLabel } from "@/lib/booking";
 import { useCart } from "@/lib/cart-store";
 import { BUMP_EVENT } from "@/lib/fly-to-basket";
 import { BasketEditor } from "./basket-editor";
@@ -22,7 +22,8 @@ export function BasketBar({
   editable?: boolean;
 }) {
   const { lines } = useCart();
-  const { drinks, total } = cartTotals(lines);
+  const totals = cartTotals(lines);
+  const { items, total } = totals;
   const basketRef = useRef<HTMLSpanElement>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
   const [hearts, setHearts] = useState<number[]>([]);
@@ -43,7 +44,7 @@ export function BasketBar({
     return () => window.removeEventListener(BUMP_EVENT, onBump);
   }, []);
 
-  const canEdit = editable && drinks > 0;
+  const canEdit = editable && items > 0;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -52,7 +53,7 @@ export function BasketBar({
           type="button"
           onClick={() => canEdit && sheetRef.current?.showModal()}
           disabled={!canEdit}
-          aria-label={canEdit ? `Edit your basket: ${drinks} ${drinks === 1 ? "drink" : "drinks"}, ${total} EGP` : undefined}
+          aria-label={canEdit ? `Edit your basket: ${countLabel(totals)}, ${total} EGP` : undefined}
           aria-haspopup="dialog"
           className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
         >
@@ -63,7 +64,7 @@ export function BasketBar({
             <path d="M9 13v5M13 13v5M17 13v5" stroke="#3A2218" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <span className="absolute -right-1.5 -top-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-[1.5px] border-brown bg-rose px-1 text-xs font-bold text-brown">
-            {drinks}
+            {items}
           </span>
           {hearts.map((id) => (
             <svg key={id} className="heart-pop absolute left-3.5 -top-1.5" width="16" height="15" viewBox="0 0 16 15" aria-hidden="true">
@@ -73,10 +74,10 @@ export function BasketBar({
         </span>
         <span className="block min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold">
-            {title ?? (drinks ? `${drinks} ${drinks === 1 ? "drink" : "drinks"} · ${total} EGP` : "Your basket is empty")}
+            {title ?? (items ? `${countLabel(totals)} · ${total} EGP` : "Your basket is empty")}
           </span>
           <span className="block truncate text-xs opacity-90">
-            {sub ?? (drinks ? (editable ? "Tap here to edit · Add to drop more in" : "Tap Add to drop more in") : "Tap Add on any drink")}
+            {sub ?? (items ? (editable ? "Tap here to edit · Add to drop more in" : "Tap Add to drop more in") : "Tap Add on any drink")}
           </span>
         </span>
         </button>

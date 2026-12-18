@@ -15,7 +15,7 @@ import { placeOrder, previewPromo } from "./actions";
 export function DetailsClient({ dealPct }: { dealPct: number }) {
   const router = useRouter();
   const { lines, slot } = useCart();
-  const { drinks, total } = cartTotals(lines);
+  const { items, total } = cartTotals(lines);
   // Returning customers: name + phone remembered on this device only. (Inputs only render after
   // the cart loads on the client, so reading localStorage here can't cause a hydration mismatch.)
   const [name, setName] = useState(() => readCustomer()?.name ?? "");
@@ -47,7 +47,7 @@ export function DetailsClient({ dealPct }: { dealPct: number }) {
   }, [total]);
 
   const phoneOk = normalizeEgPhone(phone) !== null;
-  const ready = name.trim().length > 0 && phoneOk && drinks > 0 && !!slot;
+  const ready = name.trim().length > 0 && phoneOk && items > 0 && !!slot;
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -81,12 +81,12 @@ export function DetailsClient({ dealPct }: { dealPct: number }) {
     return <p className="card p-6 text-center font-semibold">Order placed! Opening your order…</p>;
   }
 
-  if (!drinks || !slot) {
+  if (!items || !slot) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-serif text-2xl font-bold italic">{drinks ? "Pick a pickup time first" : "Your basket is empty"}</p>
-        <Link href={drinks ? "/time" : "/"} className="btn btn-primary mt-4 inline-flex items-center">
-          {drinks ? "Choose a time" : "Back to the menu"}
+        <p className="font-serif text-2xl font-bold italic">{items ? "Pick a pickup time first" : "Your basket is empty"}</p>
+        <Link href={items ? "/time" : "/"} className="btn btn-primary mt-4 inline-flex items-center">
+          {items ? "Choose a time" : "Back to the menu"}
         </Link>
       </div>
     );

@@ -17,6 +17,8 @@ export async function saveBake(id: string | null, _prev: unknown, fd: FormData) 
       p_description: text(fd, "description", { max: 200 }),
       p_price: num(fd, "price", { min: 0, max: 10_000 }),
       p_sort: num(fd, "sort_order", { min: 0, max: 999, int: true }),
+      // Optional: blank keeps the cost as it is.
+      p_cost: String(fd.get("cost") ?? "").trim() === "" ? null : num(fd, "cost", { min: 0, max: 10_000 }),
     });
     if (error) throw error;
     return id ? "Saved ✓" : "Added ✓ Add how many pieces you have, then put it on the menu.";

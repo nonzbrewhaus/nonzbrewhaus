@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { requireBakesAccess } from "@/lib/auth";
+import { cairoDateTime } from "@/lib/cairo";
 import { setPassword } from "@/app/admin/settings/actions";
 import { signOut } from "@/app/login/actions";
 import { changeBakeStock, saveBake, setBakeStatus } from "./actions";
@@ -17,7 +18,24 @@ type Bake = {
   available: number;
   sold_today: number;
   sold_total: number;
+  cost_each: number;
 };
+
+/** One bake line of a paid order (bake_sales). deal_share = her half of that order's coffee + bake deal. */
+type Sale = {
+  order_code: string;
+  pickup_at: string;
+  customer: string;
+  status: string;
+  bake: string;
+  qty: number;
+  price: number;
+  cost_each: number;
+  deal_share: number;
+};
+
+const SALES_DAYS = 7;
+const egp = (n: number) => `${Math.round(n * 10) / 10} EGP`;
 
 export const metadata = { title: "My bakes · Nonzz's Brew Haus" };
 
@@ -34,9 +52,11 @@ export default function BakesPage() {
 
 async function Bakes() {
   const { supabase, email, isAdmin } = await requireBakesAccess();
-  const { data, error } = await supabase.rpc("bakes_overview");
-  if (error) throw error;
-  const bakes = (data ?? []) as Bake[];
+  const [overview, salesRes] = await Promise.all([supabase.rpc("bakes_overview"), supabase.rpc("bake_sales", { p_days: SALES_DAYS })]);
+  if (overview.error) throw overview.error;
+  if (salesRes.error) throw salesRes.error;
+  const bakes = (overview.data ?? []) as Bake[];
+  const sales = (salesRes.data ?? []) as Sale[];
 
   return (
     <>
@@ -109,6 +129,8 @@ async function Bakes() {
         ))}
       </ul>
 
+      <SalesReport sales={sales} />
+
       <section className="card mt-6 p-4">
         <h2 className="font-serif text-xl font-bold italic">Add a bake</h2>
         <p className="mt-1 text-sm">It starts hidden with 0 pieces. Add pieces, then tap &ldquo;Put on the menu&rdquo;.</p>
@@ -140,6 +162,7 @@ function BakeFields({ bake }: { bake?: Bake }) {
         <Field label="Price (EGP)" name="price" type="number" min={0} max={10000} step="any" required defaultValue={bake ? Number(bake.price) : undefined} />
         <Field label="Order on menu (lower = first)" name="sort_order" type="number" min={0} max={999} step={1} required defaultValue={bake?.sort_order ?? 50} />
       </div>
+      <Field label="Cost to make one piece (EGP), for your profit" name="cost" type="number" min={0} max={10000} step="any" defaultValue={bake ? Number(bake.cost_each) : undefined} />
     </>
   );
 }
@@ -150,5 +173,63 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
       <span className="text-sm font-semibold">{label}</span>
       <input {...input} className="field mt-1" />
     </label>
+  );
+}
+
+/** Who bought what, and her money: sales − her half of the coffee + bake deal = payout; payout − cost = profit. */
+function SalesReport({ sales }: { sales: Sale[] }) {
+  const orders = new Map<string, Sale[]>();
+  for (const s of sales) orders.set(s.order_code, [...(orders.get(s.order_code) ?? []), s]);
+  const byBake = new Map<string, { pieces: number; sales: number; cost: number }>();
+  for (const s of sales) {
+    const b = byBake.get(s.bake) ?? { pieces: 0, sales: 0, cost: 0 };
+    byBake.set(s.bake, { pieces: b.pieces + s.qty, sales: b.sales + s.qty * Number(s.price), cost: b.cost + s.qty * Number(s.cost_each) });
+  }
+  const total = [...byBake.values()].reduce((t, b) => ({ pieces: t.pieces + b.pieces, sales: t.sales + b.sales, cost: t.cost + b.cost }), { pieces: 0, sales: 0, cost: 0 });
+  const deal = [...orders.values()].reduce((t, lines) => t + Number(lines[0].deal_share), 0); // once per order
+  const payout = total.sales - deal;
+
+  return (
+    <section className="card mt-6 p-4">
+      <h2 className="font-serif text-xl font-bold italic">Sales &amp; profit (last {SALES_DAYS} days)</h2>
+      {sales.length === 0 ? (
+        <p className="mt-2 text-sm">No paid orders with your bakes yet.</p>
+      ) : (
+        <>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+            <dt>Pieces sold</dt><dd className="font-bold sm:col-span-2">{total.pieces}</dd>
+            <dt>Sales at menu price</dt><dd className="font-bold sm:col-span-2">{egp(total.sales)}</dd>
+            <dt>Your half of the coffee + bake deal</dt><dd className="font-bold sm:col-span-2">−{egp(deal)}</dd>
+            <dt>Your payout</dt><dd className="font-bold sm:col-span-2">{egp(payout)}</dd>
+            <dt>Cost to make</dt><dd className="font-bold sm:col-span-2">−{egp(total.cost)}</dd>
+            <dt className="text-base font-bold">Your profit</dt><dd className="text-base font-bold sm:col-span-2">{egp(payout - total.cost)}</dd>
+          </dl>
+          <p className="mt-2 text-xs">Paid orders only (confirmed, ready or picked up). Set each bake&apos;s cost under &ldquo;Edit&rdquo; above.</p>
+
+          <h3 className="mt-4 font-bold">By bake</h3>
+          <table className="mt-1 w-full text-sm">
+            <thead><tr className="text-left"><th className="py-1">Bake</th><th>Pieces</th><th>Sales</th><th>Cost</th><th>Profit*</th></tr></thead>
+            <tbody>
+              {[...byBake].map(([name, b]) => (
+                <tr key={name} className="border-t border-brown/20">
+                  <td className="py-1">{name}</td><td>{b.pieces}</td><td>{egp(b.sales)}</td><td>{egp(b.cost)}</td><td>{egp(b.sales - b.cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-xs">*Before the deal share, which is per order.</p>
+
+          <h3 className="mt-4 font-bold">Who bought</h3>
+          <ul className="mt-1 divide-y divide-brown/20 text-sm">
+            {[...orders].map(([code, lines]) => (
+              <li key={code} className="py-2">
+                <p><b>{lines[0].customer}</b> · {cairoDateTime(lines[0].pickup_at)} · {lines[0].status.replace("_", " ")}</p>
+                <p>{lines.map((l) => `${l.qty} × ${l.bake}`).join(", ")} · {egp(lines.reduce((t, l) => t + l.qty * Number(l.price), 0))}{Number(lines[0].deal_share) > 0 && <> (−{egp(Number(lines[0].deal_share))} deal)</>}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

@@ -27,6 +27,8 @@ export type CartLine = {
   sweetness?: Sweetness;
   /** Per-drink note ("less ice"); applies to every drink on this line. */
   note?: string;
+  /** Bakes: pieces left when added. The basket won't go past it (create_order re-checks). */
+  max?: number;
 };
 
 export const MAX_LINE_QTY = 10;
@@ -74,19 +76,35 @@ export function bakeDealDiscount(lines: CartLine[], pct: number): number {
   return pct > 0 ? Math.round((sum * pct) / 100) : 0;
 }
 
+/** Bakes aren't drinks: only drinks use a slot's drink places. */
 export function cartTotals(lines: CartLine[]) {
   return lines.reduce(
-    (t, l) => ({ drinks: t.drinks + l.qty, total: t.total + unitPrice(l) * l.qty }),
-    { drinks: 0, total: 0 },
+    (t, l) => {
+      const bake = l.category === "crumbs";
+      return {
+        drinks: t.drinks + (bake ? 0 : l.qty),
+        bakes: t.bakes + (bake ? l.qty : 0),
+        items: t.items + l.qty,
+        total: t.total + unitPrice(l) * l.qty,
+      };
+    },
+    { drinks: 0, bakes: 0, items: 0, total: 0 },
   );
+}
+
+/** "2 drinks · 1 bake" */
+export function countLabel({ drinks, bakes }: { drinks: number; bakes: number }): string {
+  const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  return [drinks ? n(drinks, "drink") : "", bakes ? n(bakes, "bake") : ""].filter(Boolean).join(" · ") || "0 drinks";
 }
 
 /** Same drink with the same add-ons and sweetness stacks into one line. */
 export function addLine(lines: CartLine[], line: Omit<CartLine, "key" | "qty">): CartLine[] {
   const key = lineKey(line.itemId, line.addons.map((a) => a.id), line.sweetness);
   const existing = lines.find((l) => l.key === key);
-  if (existing) return lines.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + 1, MAX_LINE_QTY) } : l));
-  return [...lines, { ...line, key, qty: 1 }];
+  const cap = Math.min(MAX_LINE_QTY, line.max ?? MAX_LINE_QTY);
+  if (existing) return lines.map((l) => (l.key === key ? { ...l, max: line.max, qty: Math.min(l.qty + 1, cap) } : l));
+  return cap < 1 ? lines : [...lines, { ...line, key, qty: 1 }];
 }
 
 export function removeOne(lines: CartLine[], key: string): CartLine[] {
@@ -95,8 +113,9 @@ export function removeOne(lines: CartLine[], key: string): CartLine[] {
 
 /** Sets a line's quantity (clamped to 0–10); 0 removes the line. */
 export function setQty(lines: CartLine[], key: string, qty: number): CartLine[] {
-  const q = Math.max(0, Math.min(MAX_LINE_QTY, Math.floor(qty)));
-  return lines.map((l) => (l.key === key ? { ...l, qty: q } : l)).filter((l) => l.qty > 0);
+  return lines
+    .map((l) => (l.key === key ? { ...l, qty: Math.max(0, Math.min(MAX_LINE_QTY, l.max ?? MAX_LINE_QTY, Math.floor(qty))) } : l))
+    .filter((l) => l.qty > 0);
 }
 
 export function removeLine(lines: CartLine[], key: string): CartLine[] {

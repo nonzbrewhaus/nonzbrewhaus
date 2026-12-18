@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BasketBar, barButtonOff, barButtonOn } from "@/components/basket-bar";
-import { cartTotals, dayLabel, formatSlotTime } from "@/lib/booking";
+import { cartTotals, dayLabel, formatSlotTime, countLabel } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 
 export type Slot = {
@@ -25,9 +25,10 @@ const SHIFTS = [
 
 export function TimeClient({ slots, today }: { slots: Slot[]; today: string }) {
   const { lines, slot: chosen } = useCart();
-  const { drinks, total } = cartTotals(lines);
+  const totals = cartTotals(lines);
+  const { drinks, items, total } = totals;
   const days = [...new Set(slots.map((s) => s.day))];
-  const fits = (s: Slot) => s.orders_left > 0 && s.drinks_left >= Math.max(drinks, 1);
+  const fits = (s: Slot) => s.orders_left > 0 && s.drinks_left >= drinks; // bakes take no drink places
   const firstOpenDay = days.find((d) => slots.some((s) => s.day === d && fits(s))) ?? days[0];
   const [day, setDay] = useState(slots.find((s) => s.pickup_at === chosen?.pickupAt)?.day ?? firstOpenDay);
 
@@ -35,7 +36,7 @@ export function TimeClient({ slots, today }: { slots: Slot[]; today: string }) {
   const chosenSlot = slots.find((s) => s.pickup_at === chosen?.pickupAt && fits(s));
   const chosenLabel = chosenSlot ? labelFor(chosenSlot, today) : null;
 
-  if (!drinks) {
+  if (!items) {
     return (
       <div className="card p-6 text-center">
         <p className="font-serif text-2xl font-bold italic">Your basket is empty</p>
@@ -85,7 +86,7 @@ export function TimeClient({ slots, today }: { slots: Slot[]; today: string }) {
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   {list.map((s) => {
-                    const full = s.orders_left === 0 || s.drinks_left === 0;
+                    const full = s.orders_left === 0 || (drinks > 0 && s.drinks_left === 0);
                     const tooSmall = !full && s.drinks_left < drinks;
                     const disabled = full || tooSmall;
                     const selected = s.pickup_at === chosenSlot?.pickup_at;
@@ -135,7 +136,7 @@ export function TimeClient({ slots, today }: { slots: Slot[]; today: string }) {
 
       <BasketBar
         title={chosenLabel ? cap(chosenLabel) : "Pick a pickup slot"}
-        sub={`${drinks} ${drinks === 1 ? "drink" : "drinks"} · ${total} EGP`}
+        sub={`${countLabel(totals)} · ${total} EGP`}
         action={
           <Link href="/details" aria-disabled={!chosenSlot} tabIndex={chosenSlot ? undefined : -1} className={chosenSlot ? barButtonOn : barButtonOff}>
             Next →

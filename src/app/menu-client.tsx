@@ -17,6 +17,8 @@ export type MenuItem = {
   is_new: boolean;
   available: boolean;
   soldOut: boolean;
+  /** Bakes only: pieces left. */
+  left?: number;
 };
 
 
@@ -53,7 +55,7 @@ function SectionIcon({ cat, size = 28 }: { cat: (typeof CATEGORIES)[number]; siz
 
 export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon[] }) {
   const { lines } = useCart();
-  const { drinks } = cartTotals(lines);
+  const { items: inBasket } = cartTotals(lines);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fromRect = useRef<DOMRect | null>(null);
   const [open, setOpen] = useState<MenuItem | null>(null);
@@ -89,7 +91,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
 
   /** Oh Crumbs treats go straight in: no sweetness, milk or add-ons to pick. */
   function addPiece(item: MenuItem, button: HTMLButtonElement) {
-    cart.add({ itemId: item.id, name: item.name, category: item.category, price: item.price, addons: [], sweetness: DEFAULT_SWEETNESS });
+    cart.add({ itemId: item.id, name: item.name, category: item.category, price: item.price, addons: [], sweetness: DEFAULT_SWEETNESS, max: item.left });
     flyToBasket(button.getBoundingClientRect(), { color: CATEGORIES.find((c) => c.key === "crumbs")!.cup, cookie: true });
     setAnnounce(`${item.name} added to your basket.`);
   }
@@ -191,11 +193,12 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
                     {item.available && (
                       <button
                         type="button"
+                        disabled={item.left !== undefined && n >= item.left}
                         onClick={(e) => (item.category === "crumbs" ? addPiece(item, e.currentTarget) : openSheet(item, e.currentTarget))}
-                        aria-label={`Add ${item.name}${n ? `, ${n} in basket` : ""}`}
-                        className={`min-h-11 min-w-16 rounded-full border-[1.5px] border-brown px-3 text-sm font-bold shadow-[2px_2px_0_#3A2218] ${n ? "bg-brown text-cream" : "bg-cream"}`}
+                        aria-label={`Add ${item.name}${n ? `, ${n} in basket` : ""}${item.left !== undefined && n >= item.left ? ", no more left" : ""}`}
+                        className={`min-h-11 min-w-16 rounded-full border-[1.5px] border-brown px-3 text-sm font-bold shadow-[2px_2px_0_#3A2218] disabled:opacity-50 ${n ? "bg-brown text-cream" : "bg-cream"}`}
                       >
-                        {n ? `${n} · Add` : "Add"}
+                        {item.left !== undefined && n >= item.left ? `${n} · All in` : n ? `${n} · Add` : "Add"}
                       </button>
                     )}
                   </li>
@@ -302,7 +305,7 @@ export function MenuClient({ items, addons }: { items: MenuItem[]; addons: Addon
 
       <BasketBar
         action={
-          <Link href="/time" aria-disabled={drinks === 0} tabIndex={drinks === 0 ? -1 : undefined} className={drinks ? barButtonOn : barButtonOff}>
+          <Link href="/time" aria-disabled={inBasket === 0} tabIndex={inBasket === 0 ? -1 : undefined} className={inBasket ? barButtonOn : barButtonOff}>
             Pick time →
           </Link>
         }

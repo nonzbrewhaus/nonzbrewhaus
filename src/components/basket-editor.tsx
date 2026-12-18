@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_SWEETNESS, MAX_LINE_QTY, MAX_NOTE, cartTotals, unitPrice } from "@/lib/booking";
+import { DEFAULT_SWEETNESS, MAX_LINE_QTY, MAX_NOTE, cartTotals, countLabel, unitPrice } from "@/lib/booking";
 import { cart, useCart } from "@/lib/cart-store";
 
 /**
@@ -10,7 +10,7 @@ import { cart, useCart } from "@/lib/cart-store";
  */
 export function BasketEditor({ compact = false }: { compact?: boolean }) {
   const { lines } = useCart();
-  const { drinks, total } = cartTotals(lines);
+  const totals = cartTotals(lines);
 
   if (!lines.length) return <p className="py-2 text-sm">Your basket is empty.</p>;
 
@@ -47,7 +47,7 @@ export function BasketEditor({ compact = false }: { compact?: boolean }) {
                   <button
                     type="button"
                     onClick={() => cart.setQty(l.key, l.qty + 1)}
-                    disabled={l.qty >= MAX_LINE_QTY}
+                    disabled={l.qty >= Math.min(MAX_LINE_QTY, l.max ?? MAX_LINE_QTY)}
                     aria-label={`One more ${l.name}`}
                     className="size-11 text-xl font-bold disabled:opacity-40"
                   >
@@ -75,8 +75,8 @@ export function BasketEditor({ compact = false }: { compact?: boolean }) {
       </ul>
       {!compact && (
         <p className="mt-2 flex justify-between border-t-[1.5px] border-brown pt-2 text-lg font-bold">
-          <span>{drinks} {drinks === 1 ? "drink" : "drinks"}</span>
-          <span>{total} EGP</span>
+          <span>{countLabel(totals)}</span>
+          <span>{totals.total} EGP</span>
         </p>
       )}
     </div>
