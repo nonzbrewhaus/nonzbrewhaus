@@ -91,6 +91,14 @@ export function OrderCard({ o, receiptUrl, showDate = false }: { o: AdminOrder; 
             />
           </>
         )}
+        {o.status === "pending_payment" && new Date(o.expires_at) > new Date() && (
+          <ActionForm
+            action={confirmPayment.bind(null, o.id)}
+            submitLabel={`Confirm ${Number(o.total)} EGP received (no screenshot)`}
+            variant="secondary"
+            confirm={`Confirm order ${o.code}? Only do this if you've checked ${Number(o.total)} EGP arrived.`}
+          />
+        )}
         {o.status === "confirmed" && <ActionForm action={markReady.bind(null, o.id)} submitLabel="Mark ready" />}
         {(o.status === "confirmed" || o.status === "ready") && (
           <ActionForm action={markPickedUp.bind(null, o.id)} submitLabel="Picked up" variant={o.status === "ready" ? "primary" : "secondary"} />

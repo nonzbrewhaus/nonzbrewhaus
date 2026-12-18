@@ -49,7 +49,8 @@ async function transition(id: string, from: Status[], to: Status, extra: Record<
 
 // shortcut: Phase 6 deducts recipe stock inside confirm (and returns it on cancel); until recipes exist nothing is deducted.
 export async function confirmPayment(id: string, _prev: ActionResult | null, _fd: FormData) {
-  return transition(id, ["payment_submitted"], "confirmed", { confirmed_at: new Date().toISOString() }, "Payment confirmed ✓");
+  // Also from pending_payment: the owner can confirm a payment that came without a screenshot.
+  return transition(id, ["payment_submitted", "pending_payment"], "confirmed", { confirmed_at: new Date().toISOString() }, "Payment confirmed ✓");
 }
 
 export async function rejectPayment(id: string, _prev: ActionResult | null, _fd: FormData) {
